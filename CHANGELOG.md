@@ -4,6 +4,35 @@
 
 ---
 
+## v2.3.0 — 2026-11-29
+
+### 坚果云加密同步 + PC Web 只读查看器
+
+> 用户需求：①「需要一个 web 端，用来 pc 端查看信息」②「需要支持备份配置文件和数据到坚果云」。方案定稿（用户 4 项全选推荐）：PC 只读查看 + 手动备份 + 用户自设密码 ENC2 + 复用现有 CloudBase 云函数做代理。
+
+**手机 App（app.js）**
+- 「我的 → 数据」新增「坚果云同步（v2.3.0）」分组：坚果云配置 / 备份到坚果云 / 从坚果云恢复三个入口
+- 配置存 `settings.cloud`（账号/应用密码/目录/文件名），**备份密码不落盘**——每次操作现场输入
+- 备份：`buildBackupForEncryption()` → `encryptBackupWithPassword()`（PBKDF2-SHA256 10万次 + AES-256-GCM，格式 `ENC2:`）→ 原生 PUT 到坚果云；恢复：GET → `decryptBackupWithPassword()` → 复用 `processImportText()`（字段清洗/自定义类型合并/付费字段防重置）
+- `cloud` 凭证块在两个备份构建函数中均剔除，绝不进备份文件；密码强度要求 ≥6 位（非 4 位 PIN）
+- 先 MKCOL 建目录（幂等）再 PUT；无原生 HTTP 环境明确提示「需在 App 内使用」，不静默失败
+
+**Android 原生（HttpNativePlugin.java）**
+- 新增通用 `request` 方法：支持 method/headers/body/timeoutMs，覆盖 WebDAV 的 PUT/MKCOL/PROPFIND；原 get/post 保留零回归
+
+**CloudBase 代理（05-开发者工具/cloudbase-webdav-proxy/）**
+- 新增 `webdav-proxy` 云函数：GET/PUT/PROPFIND/MKCOL 透传；三层防护——访问密钥 `CW_PROXY_KEY` + URL 白名单锁定坚果云（`new URL()` 规范化后再校验 pathname 防 `..` 逃逸）+ 凭证仅内存转发不落盘不记日志
+
+**PC Web 只读查看器（web/）**
+- 独立静态页：输入坚果云账号/应用密码/备份密码/代理地址与密钥 → 经代理拉 ENC2 → WebCrypto 本地解密 → 只读卡片网格（搜索/复制/证件照查看/刷新）
+- 备份密码绝不发送；坚果云凭证仅存 sessionStorage（关闭标签即失效）；深色模式 + 响应式
+- 修复真实 bug：`.photo-mask{display:flex}` 覆盖 `[hidden]` 导致隐藏遮罩拦截点击，加 `[hidden]{display:none!important}`
+
+**验证**
+- v230_test.js 33/33；webdav-proxy-test.js 13/13（含路径穿越/开放代理攻击用例）；web-viewer-test.py 19/19（真实 ENC2 端到端：解密/搜索/复制/刷新/错误密码/退出）；v227 回归 39/39；六项样式门禁全过；App 数据页 Playwright 渲染三个入口可见
+
+---
+
 ## v2.2.7 — 2026-11-24
 
 ### 明文流量收紧（安全加固）+ Obtainium 自动更新渠道
