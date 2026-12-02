@@ -4,6 +4,29 @@
 
 ---
 
+## v2.3.2 — 2026-12-02
+
+### 修复：坚果云备份失败（409） + PC 查看器改版
+
+> 用户反馈「坚果云备份失败，提示 409」。根因为 Android 的 `HttpURLConnection.setRequestMethod()` 不支持 MKCOL/PROPFIND（抛 ProtocolException），导致同步目录创建失败、PUT 上传时坚果云报 409 AncestorsNotFound；JS 层又忽略了建目录结果。本版改用原生 SSLSocket 直发 WebDAV 请求，并做 PC 查看器界面与配置精简。
+
+**手机 App（app.js / 原生）**
+- 新增 `WebDavHttp.java`：用 SSLSocket 手写 HTTP，支持 MKCOL/PROPFIND/PUT/GET 任意方法，零第三方依赖；加坚果云域名白名单防滥用
+- `HttpNativePlugin.request` 改走 WebDavHttp，彻底绕开 setRequestMethod 方法白名单
+- JS 层校验 MKCOL 结果（201/405/409 视为目录就绪），失败不再盲目 PUT；细化账号/应用密码错误提示
+- 版本四件套：2.3.2 / code 89 / sw v3.21.0
+
+**PC 查看器（web/）**
+- 界面重新设计：私人档案馆风格（衬线标题 / 编号系统 / 纸张纹理 / 精致双主题）
+- 减少配置输入：首屏只填账号、应用密码、备份密码 3 项；同步目录 / 文件名 / 代理收进「高级设置」
+- 代理配置可勾选「本机记住」（localStorage 跨会话回填）；备份密码永不落盘、不进 localStorage
+
+**验证**
+- 坚果云 WebDAV 实测：MKCOL 201 → PROPFIND 207 → PUT 201 → GET 200 → DELETE 204 全通过
+- `web-viewer-test.py` 27/27 通过（含解密渲染、脱敏、记住配置、安全边界）
+
+---
+
 ## v2.3.1 — 2026-12-02
 
 ### 修复：下载链接与版本更新国内可达性
