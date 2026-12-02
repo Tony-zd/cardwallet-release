@@ -5,7 +5,7 @@
 
 ## 下载
 
-- **最新版本**：[v2.3.0](apk/cardwallet-latest.apk)
+- **最新版本**：[v2.3.1](apk/cardwallet-latest.apk)
 - **历史版本**：见 [apk/](apk/) 目录
 
 ## 文件结构
@@ -38,7 +38,7 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 | 项 | 值 |
 |---|---|
 | 源地址 | `https://github.com/Tony-zd/cardwallet-release` |
-| 版本检测 | Release tag（如 `v2.3.0`），非 draft / 非 prerelease |
+| 版本检测 | Release tag（如 `v2.3.1`），非 draft / 非 prerelease |
 | APK 附件 | 每个 Release 附一个 `cardwallet-vX.Y.Z.apk` |
 | 包名 | `com.cardwallet.app` |
 
@@ -55,9 +55,9 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 | 通道 | URL | 备注 |
 |---|---|---|
 | Gitee CDN 直链（主） | https://raw.giteeusercontent.com/zhongda-st/cardwallet-release/raw/main/apk/cardwallet-latest.apk | 国内 CDN，**无需登录**，海报二维码即此链 |
-| Gitee Release 附件 | https://gitee.com/zhongda-st/cardwallet-release/releases/download/v2.3.0/cardwallet-latest.apk | 国内备用；**微信 WebView 内会跳微信 OAuth 登录墙**，需在浏览器打开 |
-| Gitee Release 下载页 | https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v2.3.0 | 版本说明 + 全部通道（普通浏览器匿名可看） |
-| GitHub Release（Obtainium 源） | https://github.com/Tony-zd/cardwallet-release/releases/tag/v2.3.0 | 自动更新源，附 `cardwallet-v2.3.0.apk` |
+| Gitee Release 附件 | https://gitee.com/zhongda-st/cardwallet-release/releases/download/v2.3.1/cardwallet-latest.apk | 国内备用；**微信 WebView 内会跳微信 OAuth 登录墙**，需在浏览器打开 |
+| Gitee Release 下载页 | https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v2.3.1 | 版本说明 + 全部通道（普通浏览器匿名可看） |
+| GitHub Release（Obtainium 源） | https://github.com/Tony-zd/cardwallet-release/releases/tag/v2.3.1 | 自动更新源，附 `cardwallet-v2.3.1.apk` |
 | GitHub Pages | https://tony-zd.github.io/cardwallet-release/ | 备用入口，页面内含全部下载通道 |
 | GitHub Raw | https://raw.githubusercontent.com/Tony-zd/cardwallet-release/main/apk/cardwallet-latest.apk | 海外直链，国内访问慢 |
 | Gitee Raw | https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md | CHANGELOG 直链，App 检查更新源 |

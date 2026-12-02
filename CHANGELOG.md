@@ -4,6 +4,26 @@
 
 ---
 
+## v2.3.1 — 2026-12-02
+
+### 修复：下载链接与版本更新国内可达性
+
+> 用户反馈「下载链接失效（页面打不开/转圈）」「检查更新提示失败」。根因为 App 内下载按钮硬编码 GitHub Pages（国内常不可达）、更新源硬编码单一 Gitee raw 地址（302 跳转易失败）。本版改为国内可靠直链 + 多源互备。
+
+**手机 App（app.js）**
+- 下载主链接：`DOWNLOAD_URL_APK` 改指向 Gitee CDN 直链 APK（`raw.giteeusercontent.com/.../cardwallet-latest.apk`），免登录、微信可达、国内高速；实测全量 MD5 与 v2.3.0 一致
+- 「分享下载」与「检查更新 → 下载新版」按钮均改用直链 APK，不再依赖 GitHub Pages（国内打不开/转圈）
+- 检查更新重写为**四源 fallback**：`raw.giteeusercontent` 直链 → `gitee.com/raw` → `jsDelivr` → `GitHub raw`，任一成功即停止；逐源 try/catch 自动切换
+- 增加内容有效性校验：必须含 `## vX.Y.Z` 版本号标记，防止把 HTML 错误页/微信 OAuth 登录墙误判为有效 CHANGELOG
+- 版本四件套：2.3.1 / code 88 / sw v3.20.0
+
+**验证**
+- `v231-test.js` 17/17（下载直链常量、多源逻辑、版本号解析、门禁、发布面）
+- 多源 fallback 运行时 E2E：首源失败切换、登录墙跳过、全失败提示、真实首源解析四场景全过
+- 六项样式门禁全过（内联 style 仍 100、px 仍 109，未新增）
+
+---
+
 ## v2.3.0 — 2026-11-29
 
 ### 坚果云加密同步 + PC Web 只读查看器
