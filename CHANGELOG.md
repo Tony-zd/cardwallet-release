@@ -4,6 +4,16 @@
 
 ---
 
+## v2.7.1 — 2026-12-16
+
+### 修复下载链被安全风险拦截
+
+- **App 内下载链接切换**：`DOWNLOAD_URL_APK` 由 `raw.giteeusercontent.com` 直链改为 Gitee Release 附件 `https://gitee.com/zhongda-st/cardwallet-release/releases/download/v2.7.1/cardwallet-latest.apk`（「检查更新 → 下载新版」与「分享 App」同链生效），不再触发安全信誉库对 `raw.giteeusercontent.com` 的风险拦截。
+- **更新的 Gitee 发布页常量**：`DOWNLOAD_URL_GITEE` 同步指向 `releases/tag/v2.7.1`。
+- 其余功能与 v2.7.0 一致；`tests/run_all.py` 断言同步改为校验新主链且禁止回退旧风险域名。versionCode 94 / sw v3.25.1。数据本地加密存储，不上传服务器。
+
+---
+
 ## v2.7.0 — 2026-12-16
 
 ### 此刻首屏 + 粘贴即记（全程本机、可解释、可关闭）
