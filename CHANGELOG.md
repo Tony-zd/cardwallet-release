@@ -4,6 +4,17 @@
 
 ---
 
+## v2.8.1 — 2026-12-16
+
+### 修复粘贴读不到系统剪贴板
+
+- 新增原生 `ClipboardPlugin`（`readText` / `writeText`，基于 `ClipboardManager`）并注册到 `MainActivity`；App 内读取剪贴板改为**优先原生插件**、Web Clipboard API 仅作浏览器回退。修复 Android WebView 中 `navigator.clipboard.readText()` 不可用导致底栏「粘贴」始终提示没认出、回前台角标不亮的问题。
+- 复制侧同步补原生写入回退（WebView 拒绝写剪贴板时仍可成功）。
+- 插件总数 8 → 9；`tests/run_all.py` 161 断言全过（含原生剪贴板插件注册与前端优先调用断言）。
+- versionCode 96 / sw v3.26.1。
+
+---
+
 ## v2.8.0 — 2026-12-16
 
 ### 「此刻」体验修复（工单 01–06）
