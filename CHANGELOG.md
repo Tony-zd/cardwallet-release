@@ -4,6 +4,24 @@
 
 ---
 
+## v3.2.1 — 2026-12-17
+
+> 条目列表小字（眉批）按选定的 **甲案「加深加粗」** 落地：解决「工商银行、身份证这类小字太小太浅、一眼看不清」。仅样式与文档改动，其余行为不变。
+>
+> 版本四件套：versionCode **101** / versionName **3.2.1** / sw **v3.31.0**；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.2.1.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 条目眉批：甲案「加深加粗」
+
+- `styles-src/base.css` `.e-kicker`：`font-size .6875rem → .75rem`（11 → 12px）、新增 `font-weight: 600`、`letter-spacing .14em → .06em`、`color var(--ink-3) → var(--ink-2)`（`#5c5446`）；纸面对比度由 **3.09 : 1** 提升到 **6.46 : 1**。
+- `styles-src/features.css` 特大字号眉批字距 `.16rem → .1rem`，避免 12px 加粗后过于松散。
+- 不改结构：钉印仍固定在右上、主值 24px / 19px 与脚注不动；三案对比稿标注「已选定甲」。
+
+### 验证
+
+- `tests/run_all.py` **168 断言**（新增眉批甲案契约：12px / 600 / --ink-2，且不再用 11px ink-3）；`tests/now-rules.test.cjs` **236 断言**；六项样式门禁全过。
+
+---
+
 ## v3.2.0 — 2026-12-17
 
 > 针对「新增全是便签、便签改写变卡类表单、小字看不清、不能复制全部」的整轮修复：写一条两阶段重构（输入 → 确认识别结果 + 可编辑字段 + 改类型）、自动分类补齐 8 类、新增与改写共用同一套字段表单、阅读页新增「复制全部内容」。眉批小字另出三案设计稿（`docs/design/v3.2-眉批字重与对比-三案.html`），本次未改生产样式，待选定后落版。
