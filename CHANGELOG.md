@@ -4,6 +4,39 @@
 
 ---
 
+## v3.1.0 — 2026-12-17
+
+> 条目横眉（C 案）+ 识别增强（粘贴宽松解析与开源解析库、百度 OCR 全类型扫描）。条目布局选 C 案「横眉」（原型 `docs/design/v3.1-条目与写一条-优化.html`）。
+>
+> 版本四件套：versionCode **99** / versionName **3.1.0** / sw **v3.29.0**；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.1.0.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 条目：C 案横眉（去竖排书脊）
+
+- `entryHTML` 重构：去掉竖排书脊；每条顶部一行小字眉批（`信用 · 招商银行` / `开票信息` / `证件 · 居民身份证`，meta 已含类型短名时不重复）+ 右端「钉」印；主值 24px（长值 19px）；脚注一行 `副值 · 理由`；全帖 / 理帖同结构并显示「抄过 N 次」短用量。
+- 样式：`base.css` `.entry` 改单列 + `.e-head/.e-kicker/.e-body/.e-foot/.e-why`；删 `.e-spine` / `.e-main` / `.e-meta` / `.e-reason`；`features.css` 特大字改调 `.e-kicker`；理帖勾选态 `.entry.with-check` 变两列（勾选框 + 内容）。
+
+### 识别增强
+
+- **粘贴 / 文字宽松提取**（`now-rules.js`）：新增 `parseInvoiceLoose`（OCR 丢冒号 / 标签与值分行；弱别名须冒号避免聊天误判）与 `extractClipboard`（严格 `parseClipboard` 不命中后：开票 → 身份证 → 银行卡 → 手机号，从「卡号：…」「招商银行 6225…」「+86 138…」「张三 138…」「张三 + 身份证」等文本提取；身份证附性别与出生日期）。
+- **开源解析组件**（`05-开发者工具/parse-vendor/` → `01-PWA应用源码/vendor/cw-parse.min.js`，esbuild 打包 252KB / 56KB gzip，均为 MIT）：
+  - `libphonenumber-js@1.13.18`（/mobile）：手机号提取与校验；
+  - `china-id-card@2.3.4`：身份证校验与省份 / 出生 / 性别解析；
+  - `bankcard@3.1.9`：银行 BIN 查询（274 家银行 / 1698 条 BIN；其 validate 不做 Luhn，Luhn 仍用自有实现）；
+  - 未采用：credit-card-type / card-validator（不含发卡行，card-validator 不校 Luhn）、id-validator（需 140KB 地址库）、idcard（829KB）、bankcardinfo（在线查询）；开票解析无合适开源库。
+- **扫一扫接入百度 OCR 全类型**（恢复旧版支持）：扫一扫先选类型（拍文字 / 开票信息、身份证人像面、身份证国徽面、银行卡、驾驶证、护照），再选拍照 / 相册：
+  - 通用文字：`accurate_basic` → `general_basic`（开票、便签等文本仍走宽松提取）；
+  - 专用：`idcard`（front/back，`id_card_side`）、`bankcard`、`driver_license`、`passport`；结构化字段直接入草稿；
+  - 身份证正反面先后扫可合并在同一草稿；预览附带字段核对表（`.cp-detail`，敏感值脱敏、空字段标「未填」）；保存前不写库。
+- **自定义字段口径**：不做自定义字段 / 手动选类型录入；靠识别增强 + 保存后阅读页「改」补字段（用户确认方向：通用识别足够强则无需自定义手动录入）。
+
+### 验证
+
+- `tests/run_all.py` **162 断言**、`tests/now-rules.test.cjs` **215 断言**（新增宽松提取 23 条）、六项样式门禁全过。
+- 无头 Edge CDP E2E **26 项全过**（条目 C 前页 / 全帖 / 理帖、宽松粘贴五类、OCR mock 全端点：idcard 正反合并 / bankcard / driver_license / passport / 通用开票，保存后落盘校验）——一次性脚本未入库（D-02）。
+- 真实百度 OCR 网络请求仍未真机实测（本轮用 fetch mock 验证了请求路径与字段映射）。
+
+---
+
 ## v3.0.0 — 2026-12-17
 
 > 交互层整体重写为 B1「前页 ＋ 附册」（选定自 `docs/design/v6-B-三案.html`），已实现并验证。实现映射与偏差见 `docs/design/v3.0-B1-实现说明.md`；**被移除的旧能力与历史规划未落地功能统一登记在 `docs/待补功能清单.md`**（B-01~B-22 移除能力 / C-01~C-10 未落地规划 / D-01~D-06 工程待办），后续按需回补。
