@@ -4,6 +4,41 @@
 
 ---
 
+## v3.6.0 — 2026-12-18
+
+> 按用户「按照默认实现」把 v3.6 设计稿落成原生代码：**长按桌面图标 4 个快捷方式**（扫一扫 / 读粘贴板 / 写一条 / 翻全帖）+ **3 款桌面小组件**（4×2 顺手三张 / 2×2 顺手一张 / 4×1 快捷条）。默认项：快捷顺序扫一扫→读粘贴板→写一条→翻全帖；4×2 为主组件、2×2 / 4×1 同发；点组件直接复制主值；开启应用锁时组件只显示「••••」并点击拉起 App 解锁。未新增权限、未改数据模型、未联网。
+>
+> 版本四件套：versionCode **105** / versionName **3.6.0** / sw **v3.35.0**；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.6.0.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 长按图标快捷方式（Android App Shortcuts）
+
+- `res/xml/shortcuts.xml` 静态注册 4 项：扫一扫（`scan`）、读粘贴板（`paste`）、写一条（`compose`）、翻全帖（`library`），`Intent` 带 `cw_route` extra 指向 `MainActivity`；`AndroidManifest.xml` 在 activity 内声明 `android.app.shortcuts`。
+- `MainActivity.handleRouteIntent`：冷启动（`onCreate`）与热启动（`onNewIntent`）都把 `cw_route` 写入 `CapacitorStorage` 的 `cardwallet.pending_route`，热启动再调用 JS `window.__cwOnRouteAvailable()`。
+- `app.js`：`pullPendingRoute` 读并清空 `pending_route`；`runRoute` 分发——`scan` → `openComposer()` + `onScanClick()`（直接落在类型条）、`paste` → `openComposer()` + `onPasteClick()`、`compose` → `openComposer()`、`library` → `openLibrary()`、`card:<id>` → `openLibrary()` + `openReader(id)`；`flushPendingRoute` 在 **ready 且未锁屏且已过隐私页** 才执行（应用锁不可绕过）。
+
+### 桌面小组件（App Widget）
+
+- 3 款 Provider：`WidgetWideProvider`（4×2 三行）/ `WidgetSmallProvider`（2×2 一张）/ `WidgetBarProvider`（4×1 三个胶囊按钮：扫一扫 / 粘贴板 / 写一条）；`CwWidgetBase` 统一走 `WidgetRenderer.updateAll`；Manifest 注册 3 个 receiver 与 `WidgetActionReceiver`。
+- **数据**：JS `syncWidgetSnapshot()` 在 `save()` / `saveSettings()` 成功后、启动完成、退后台时推送顺手 top3（`NowRules.rankCards`）：`{ id, kicker, val, why, pinned, copyValue }` + `pinEnabled` + `total`。`WidgetPlugin.updateSnapshot` 拆分存储：`snapshot` 只留展示字段（`val` 与列表同款脱敏，不含密码/CVV）；完整主值用 **AndroidKeyStore AES/GCM** 加密后按 `copy_<id>` 存放；清理不再在顺手位的旧密文。
+- **点击复制**：`WidgetActionReceiver`（`com.cardwallet.app.WIDGET_COPY`）解密主值 → `ClipboardManager` 写入剪贴板 → Toast「已抄下」→ `pending_copies` 记一笔；App 启动 / 回前台时 `consumeWidgetCopies()` 取走并 `copyCount+1`、`lastCopiedAt=ts`，再 `save()` 刷新排序与组件。
+- **应用锁**：`pinEnabled=true` 时组件只显示「已开启应用锁 / ••••••••」，点击改为拉起 App 走 `card:<id>` 路由（解锁后直达该卡），不直接复制。
+- **空态**：没有顺手卡时显示「还没有卡片 · 点这里写一条」，点击走 `compose` 路由。
+- **刷新**：JS 每次保存/复制/删除后即时刷新；系统 `updatePeriodMillis=1800000`（30 分钟）兜底；组件默认不滚动（RemoteViews 限制）。
+
+### 隐私与安全
+
+- 不新增权限、不联网、不改存储 Key 与数据模型；组件快照仅写本机 `cw_widget` 私有目录。
+- 列表与组件均不出现密码与 CVV；开启应用锁后组件内容全部打码，点击不绕过锁屏。
+- 完整主值不写明文到桌面缓存（AES/GCM，密钥在 AndroidKeyStore，不在应用包内）。
+
+### 验证
+
+- `tests/run_all.py` **183 断言**（新增 12 条 v3.6 契约：shortcuts.xml 4 项与 Manifest 元数据、3 个 Provider 与 3 套布局、Keystore 加密、锁屏打码、复制动作、WidgetPlugin 方法、MainActivity 路由、JS 路由与组件桥接）；`tests/now-rules.test.cjs` **259 断言**；六项样式门禁全过。
+- APK：9,726,292 字节，MD5 `4f3c62c5d3b506a67eaae1d2183e748b`；签名 `00a57aa0…79e508e`；`aapt2 dump badging` 为 `com.cardwallet.app / 105 / 3.6.0 / minSdk 23`；`aapt2 dump resources` 含 `xml/shortcuts`、3 套 `xml/widget_*_info`、3 套 `layout/widget_*`、快捷方式图标；Manifest xmltree 含 `android.app.shortcuts`、3 个 Provider、`WidgetActionReceiver`；APK 内 7 个前端资源与源码 MD5 一致。
+- **未做**：本机无连接 Android 设备/模拟器，长按菜单弹出与组件桌面点击为静态 + 构建校验，未真机实测（待真机冒烟）。
+
+---
+
 ## v3.5.0 — 2026-12-18
 
 > 视觉改版：按选定 **方案 B「晴空 · 蓝白」** 重做 UI 视觉与配色（保留 v3.3.0 全部交互流程与操作方式不变）；同时修掉「账号类型列表把账号脱敏」的问题（账号不再隐藏，密码才是敏感字段）；并新增 **长按图标快捷操作 + 桌面小组件** 设计稿（`docs/design/v3.6-快捷操作与桌面小组件.html`，仅设计、未实现原生）。
