@@ -4,6 +4,41 @@
 
 ---
 
+## v3.7.0 — 2026-12-18
+
+> 按用户 3 条反馈落地：**① 首页卡片就地「复制 / 复制全部」**（点卡体仍进阅读页）；**② 顺手「换一批」**（每批 3 条轮换全量排序，显示第 x / y 批，切批入场动效）；**③ 锁屏整页不透明遮盖**（锁定时 #app 整体隐藏 + inert，背后内容不可见）**与自绘四位圆点数字键盘**（锁屏 / 设置应用锁 / 关闭应用锁共用，错码抖动 + 震动）。
+>
+> 版本四件套：versionCode **106** / versionName **3.7.0** / sw **v3.36.0**；APK 9,729,823 字节，MD5 `30f45326ca388c630ad9f19919250b27`，签名 `00a57aa0…79e508e`；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.7.0.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 首页卡片：就地复制 / 复制全部
+
+- `entryHTML(card, opts)` 由整卡 `<button>` 拆为 `.entry > .e-open`（点卡体进阅读页）+ `.e-acts`（`opts.quick` 时输出动作），避免按钮嵌套；理帖模式 `.entry.with-check` 网格挂到 `.e-open`，勾选 / 整卡点击不变。
+- 首页渲染传入 `{ reason: true, pin: true, quick: true }`：每张卡右下角两枚胶囊按钮「复制」（浅蓝主色）与「复制全部」（白底描边）；`copyAllText(card) !== copyText(card)` 才显示「复制全部」——便签 / 开票两份内容相同只留「复制」。
+- `doHomeCopy(card, all)`：取 `copyText` / `copyAllText` → `writeClipboard` → `copyCount+1`、`lastCopiedAt=Date.now()` → `save()`（同步刷新桌面小组件）→ toast「已抄下」/「全部内容已抄下」→ `render()` 按新次数重排顺手位。复制全部仍跳过密码与 CVV。
+- 点击委托：`.entry` 上先判 `e.target.closest('.e-act')` 并 `stopPropagation`，其余点击 / 键盘 Enter / 空格走 `.e-open` 进阅读页。
+
+### 顺手「换一批」
+
+- `state.recPage` 记录当前批次；`renderHome` 用 `recommend(state.cards.length)` 取方案 A 全量排序（`NowRules.rankCards`），按每批 3 条切片，不做随机洗牌、保证不重不漏；删卡后页码自动夹紧，新收一条（`saveDraft`）与回前页（`goHome`）归零。
+- 章节眉右侧：「第 x / y 批」+ `#recShuffle`「换一批 ↻」白底胶囊按钮（`min-height: 2rem`、主色字）；`≤3` 条时不显示按钮，仍显示「按抄写次数与新近排」。
+- 切批对 `.rec-list` 加 `.swap-in`（`recSwap` 240ms 淡入上移，减动效偏好下自动关闭）；小注追加「没想用的，点右上『换一批』看看。」
+
+### 锁屏：整页遮蔽 + 自绘数字键盘
+
+- **整页不透明**：`#lockMask` 移出 `#app`（置于 body 级）；`showLockScreen` 给 `body` 加 `cw-locked`（CSS `body.cw-locked #app { visibility: hidden }`），并给 `#app` 设 `aria-hidden="true"` + `inert`；锁屏层用不透明 `--paper` + `--lock-glow` 柔光底整页覆盖，背后卡片完全不可见。`hideLockScreen` 反向恢复；隐藏层同时 `hideToast()`。
+- **冷启动不闪**：启动时先判 `appLock && lockPassword` 并 `showLockScreen()`，再 `render()`；第二段 Preferences 恢复后再次幂等调用（已锁且可见直接返回，不重置输入）；回前台 `visibilitychange` 立即重新上锁；返回键仍被锁屏拦截。
+- **自绘键盘**：`buildKeypad(hostId, kind)` 生成 3×4 键盘（1–9 / 0 / ⌫ 图标 SVG），`#lockKeypad` 与 `#pinKeypad` 复用；`pressPinKey` 写值 + 更新四位圆点（`.pin-dots i.on` 主色实心），第 4 位后留 110ms 再校验（展示第四点）；`submitLock` / `submitPin` 校验成功清空失败计数并解锁 / 保存，失败 `lockFail` / `pinFail` 清空 + 红点 + `.shake` 抖动 + 50ms 震动（可用时）。
+- `index.html` 移除 `.pin-input`（不再 focus 系统输入框、不弹系统输入法），仅保留 `input.pin-hidden#lockInput / #pinInput` 作契约与值同步（`tabindex="-1"`）；`document keydown` 在锁屏 / PIN 打开时接管数字键与 Backspace（桌面 / OTG 键盘可用），Escape 仅关闭 PIN 弹层不关闭锁屏。
+- 设置里的「设置应用锁（两次输入一致）」「关闭应用锁（校验当前密码）」与原 5 次锁定 / PBKDF2 12 万次逻辑全部保留，仅改用同一套键盘与圆点 UI。
+
+### 样式与测试
+
+- `tokens.css` 新增 `--lock-glow / --key-shadow / --key-shadow-press`；`base.css` `.entry` 改 flex 外壳 + `.e-open` 内层网格，新增 `.e-acts / .e-act / .e-act-main`、`.sec-tools / .rec-shuffle / .rs-ico / @keyframes recSwap`；`components.css` 重写锁屏 / PIN 区（`.pin-hidden / .pin-dots / .keypad / .kp-key / .lock-panel / .lock-brand / .lock-badge` 等），锁屏底色改不透明 `var(--paper)`；`merge-styles.sh` 重建 `styles.css`（1577 行）；六项样式门禁全过（裸色值 0 / 内联 style 0）。
+- `tests/run_all.py` **187 断言**（+4 条 v3.7 契约：首页复制/复制全部、换一批切页、锁屏移出 #app + 隐藏 + inert、自绘键盘 + 圆点）；`tests/now-rules.test.cjs` 259 断言；无头 Edge 390×844 实测首页复制全部 toast、换批 1/3→2/3→3/3→1/3、点卡体进阅读页、设置应用锁 1234×2、重载后锁屏不透明且 `#app` visibility hidden、错码提示重试、1234 解锁全过；设计稿 `docs/design/v3.7-首页复制换批与锁屏键盘.html`。
+- APK：9,729,823 字节，MD5 `30f45326ca388c630ad9f19919250b27`；签名 `00a57aa0…79e508e`；`aapt2 dump badging` 为 `com.cardwallet.app / 106 / 3.7.0 / minSdk 23`；APK 内 6 个前端资源（app.js / index.html / sw.js / now-rules.js / styles.css / vendor/cw-parse.min.js）与源码 MD5 一致。
+
+---
+
 ## v3.6.0 — 2026-12-18
 
 > 按用户「按照默认实现」把 v3.6 设计稿落成原生代码：**长按桌面图标 4 个快捷方式**（扫一扫 / 读粘贴板 / 写一条 / 翻全帖）+ **3 款桌面小组件**（4×2 顺手三张 / 2×2 顺手一张 / 4×1 快捷条）。默认项：快捷顺序扫一扫→读粘贴板→写一条→翻全帖；4×2 为主组件、2×2 / 4×1 同发；点组件直接复制主值；开启应用锁时组件只显示「••••」并点击拉起 App 解锁。未新增权限、未改数据模型、未联网。
