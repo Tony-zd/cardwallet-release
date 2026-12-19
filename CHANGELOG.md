@@ -4,6 +4,31 @@
 
 ---
 
+## v3.17.0 — 2026-12-19
+
+> 用户选定设计稿 v3.18 **乙案「墨条」**，同时修掉截图里的两个功能问题：① 整行点击与右侧「抄」方框绑同一个动作（重复）；② 点「抄」后 Toast 慢、连点越来越慢。
+
+### 组件视觉 · 乙案「墨条」（三款同一语言）
+
+- **删掉每行右侧的「抄」方框**（`CopyBox`、`cwTile`、`Hairline` 全部移除）：四行四枚重复小方框是上一版被批「丑」的结构性原因；改为**行首一根 2×15 主色竖条**（`InkBar`，只是「可抄」标记、不可点、不占热区），**整行是唯一热区**。头部 `InkHeader` 左「随身帖」落款 + 右「共 N 张 ›」（点击仍走 `library` 翻全帖）。
+- **三款统一**：4×2 `InkRow`（无衬线标签 9.5sp + 宋体主值 18.5sp 加粗，行高 48dp，无分隔线，靠行距与竖条对齐成节奏）；2×2 同款头部 + 竖条 + 20sp 宋体主值（最多两行）+ 底注「点一下抄」；4×1 快捷条改为**无框、无底色、无分隔**，图标 17dp 在上、10.5sp 无衬线标签在下，四等分居中（每键约 80×76dp，全高 `fillMaxHeight()` 热区，无描边方框的笨重感，也不误触）。
+- **色板精简为 5 个语义色**（`CwPalette` 只留 `bg / ink / ink2 / ink3 / accent`）：浅色 `#FBFAF7 / #1A1A19 / #8A867E / #A6A49E / #2563EB`，深色 `#17181A / #F5F2EA / #7E7C76 / #5E5D59 / #4F7CF7`；`sys_*` 四套限定符同步精简（values / values-night / values-v31 / values-night-v31，仍走壁纸动态取色）；删除 `cw_soft / cw_line_soft / cw_outline / cw_d_*` 对应项与 `drawable/cw_shape_tile.xml`。
+- **动态条数重算**：乙案每行 48dp（无分隔线），`wideRowsForHeight` 扣 24（上下 padding）+ 16（头部）+ 6（间距）；`WIDE_BUCKETS` 改为 11 档步进 24dp（110/134/158/182/206/230/254/278/302/326/350）→ 110→1 条 / 134→1+脚注 / 158→2 / **182（4×2）→2 条+脚注** / 206→3 / 230→3+脚注 / 254→4 / 278→4+脚注 / 302→5 / 326→5+脚注 / 350→6。
+- **预览图重绘**：`widget_preview_{wide,small,bar}.png` 按乙案重画（wide 320×160：2 条 + 脚注；small 160×160；bar 320×80 图标上字下）。
+
+### 交互与性能修正（用户截图两条）
+
+- **去重**：`InkRow` 只绑一个热区（整行 `clickable(action).padding(vertical = 4.5.dp)`），不再有第二处可点；锁屏时整行 = `openAction("card:<id>")` 解锁直达。`copyAction(id)` 也去掉了无用的 label 参数。
+- **提速**（`WidgetStore.java` + `WidgetCopyReceiver.kt`）：① `ensureKey()` 加 `SecretKey` 进程内缓存（`KeyStore.load(null)` 只付一次）；② 解密结果按 id 缓存 60s（`COPY_CACHE` / `COPY_CACHE_TTL = 60000L`），`putCopyValue` 时用推送过来的明文预热；③ 应用锁开关单独存布尔键 `pin_enabled`（`setPinEnabled / isPinEnabled`），抄写热路径不再解析整段快照 JSON；④ Toast 改单例 `lastToast?.cancel()` 再 show，避免系统 Toast 队列串行排队导致「连点越来越慢」；⑤ 写入剪贴板后立即 12ms 轻震（`VibrationEffect.createOneShot(12L, 96)`，Manifest 增 `android.permission.VIBRATE`），反馈不依赖后台 Toast 是否被限流。
+
+### 验证与发布
+
+- `tests/run_all.py` **204 断言**（v3.12/v3.13 断言同步 5 色色板与 48dp 行高，新增 v3.17 乙案视觉 / 快捷条 / 去重提速三条契约）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：116 / 3.17.0 / sw v3.46.0；11,742,207 字节，MD5 `cadfcd8123127f815630103774388ab9`，签名 `00a57aa0…79e508e`；清单含 `VIBRATE` 与 `.WidgetCopyReceiver`，DEX 含 `CwWidgetViewsKt / WidgetCopyReceiver / WidgetStore`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，乙案真机观感、整行点击抄写与 Toast 速度、快捷条触控热点、各档条数需真机确认（B-23）。
+
+---
+
 ## v3.16.0 — 2026-12-19
 
 > 两条真机反馈：① 点小组件里的「抄」没有复制，直接跳进 App；② 4×1 快捷条按钮太小、容易误触。
