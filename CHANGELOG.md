@@ -4,6 +4,29 @@
 
 ---
 
+## v3.16.0 — 2026-12-19
+
+> 两条真机反馈：① 点小组件里的「抄」没有复制，直接跳进 App；② 4×1 快捷条按钮太小、容易误触。
+
+### 1. 「抄」改回同步广播，修复点了进 App
+
+- **根因**：Glance 的 `actionRunCallback` / `ActionCallback` 在 `ActionCallbackBroadcastReceiver.onReceive` 里用 `goAsync(Dispatchers.Default)` **异步**执行回调，`onReceive` 先返回——Android 10+ 此时应用已失去焦点，`ClipboardManager.setPrimaryClip` 被系统拒绝（SecurityException）；`WidgetCopyAction` 的 catch 兜底又 `launchApp("card:<id>")`，用户看到的就是「点了抄直接进 App」。v3.6~v3.12 的 `PendingIntent` 广播是同步 `onReceive`，所以当年能复制成功。
+- **修法**：新增 `WidgetCopyReceiver : BroadcastReceiver`（Manifest 注册 `exported=false`）：`onReceive` 内同步完成「应用锁检查 → `WidgetStore.getCopyValue` 解密 → `setPrimaryClip` → `addPendingCopy` → Toast『已抄下』」，失败/无密文才回退 `card:<id>`；`CwWidgetViews.kt` 的 `copyAction` 改为 `actionSendBroadcast(WidgetCopyReceiver.intentFor(ctx, id, label))`，删除 `WidgetCopyAction : ActionCallback` 与 `KEY_CARD_ID / KEY_CARD_LABEL`。
+- 行为与 v3.12 一致：锁屏态在渲染阶段就走 `openAction("card:<id>")`，不经过复制接收器。
+
+### 2. 4×1 快捷条防误触（精致但不小）
+
+- **改版**：四键从「图标 + 文字 + 发丝竖线」改为与「抄」方框同源的**细线方框 + 内衬底色**（外框 `cwTile(outline, 7dp)`、1dp 描边、内层 `cwTile(bg, 6dp)`），键间留 **6dp 空隙**、边界清楚；键高 `.fillMaxHeight()` 撑满组件（4×1 约 60~75dp 高、每键约 70dp 宽，触控面积远大于 48dp 下限）；图标 15dp、宋体标签 12sp、内边距 5dp；根容器 padding 水平 10dp / 垂直 7dp。
+- **预览**：`widget_preview_bar.png` 同步重绘为四枚细线方框键；另外清理了仓库 `drawable-nodpi` 里误生成的 `widget_preview_wide.miora`（非图片扩展名，会阻断资源合并）。
+
+### 验证与发布
+
+- `tests/run_all.py` **203 断言**（新增 v3.16 同步广播复制契约与快捷条防误触契约，v3.12/v3.14 对应断言更新）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：115 / 3.16.0 / sw v3.45.0；11,745,659 字节，MD5 `7c6ed9252387e5e0f48c54919c0456c5`，签名 `00a57aa0…79e508e`；Manifest 含 `.WidgetCopyReceiver`、DEX 含 `WidgetCopyReceiver`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：真机确认点「抄」复制成功且不跳 App、快捷条触控手感（B-23）。
+
+---
+
 ## v3.15.0 — 2026-12-19
 
 > 修复用户真机反馈：4×2 组件只显示 1 条、下方大片留白。根因：v3.13 用的 `SizeMode.Exact` 依赖桌面把真实尺寸写进 `OPTION_APPWIDGET_SIZES`（或 min/max 宽高），HyperOS 上拿到的是 provider 的 `minHeight` 110dp——按 110dp 算只够 1 条（外加脚注），组件被拉高后内容不跟着长。
