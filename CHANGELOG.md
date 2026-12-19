@@ -4,6 +4,24 @@
 
 ---
 
+## v3.15.0 — 2026-12-19
+
+> 修复用户真机反馈：4×2 组件只显示 1 条、下方大片留白。根因：v3.13 用的 `SizeMode.Exact` 依赖桌面把真实尺寸写进 `OPTION_APPWIDGET_SIZES`（或 min/max 宽高），HyperOS 上拿到的是 provider 的 `minHeight` 110dp——按 110dp 算只够 1 条（外加脚注），组件被拉高后内容不跟着长。
+
+### 组件尺寸响应：Exact → Responsive 显式断点
+
+- **`WidgetWide` 改 `SizeMode.Responsive(WIDE_BUCKETS)`**：显式声明 9 档高度断点（宽统一 180dp，适配最小可缩宽度；高度 110 → 350dp、步进 30dp）。Android 12+ 由 Glance 直接按本表逐档组合成多尺寸 RemoteViews，桌面按实际高度挑「能装下的最大档」，不再依赖桌面回传的尺寸选项；Android 12 以下走 `extractOrientationSizes + findBestSize`。
+- **每档条数**（`wideRowsForHeight` 不变：扣 26+16+4，首行 45dp、之后每行 +46dp）：110→1 条（+脚注）；140/170→2 条；200→3 条；230/260→4 条；290/320→5 条；350→6 条。4×2（约 170~185dp）至少 2 条，4×3 约 4 条，4×4 约 5 条，空间基本占满。
+- 2×2（单条固定）与 4×1（四键固定）维持默认 `SizeMode.Single`，不受影响。
+
+### 验证与发布
+
+- `tests/run_all.py` **202 断言**（v3.12 组件断言与 v3.13 动态条数断言改 `SizeMode.Responsive(WIDE_BUCKETS)` 并断言 9 档断点）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：114 / 3.15.0 / sw v3.44.0；11,745,029 字节，MD5 `132c3dcc2160f8ae324e4ee83631c03a`，签名 `00a57aa0…79e508e`；DEX 含 `WIDE_BUCKETS`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，拉伸后各档实际条数需真机确认（B-23）。
+
+---
+
 ## v3.14.0 — 2026-12-19
 
 > 用户选定设计稿 v3.17 **丁案「留白」**，三款桌面小组件（4×2 随手帖 / 2×2 顺手一张 / 4×1 快捷条）统一换成留白语言：无头部底色、无胶囊、无实心蓝块；宋体只负责主值与品牌落款，说明小字一律无衬线；发丝线分隔；抄写钮是一枚 26dp 细线方框里的「抄」。
