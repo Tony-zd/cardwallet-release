@@ -4,6 +4,26 @@
 
 ---
 
+## v3.14.0 — 2026-12-19
+
+> 用户选定设计稿 v3.17 **丁案「留白」**，三款桌面小组件（4×2 随手帖 / 2×2 顺手一张 / 4×1 快捷条）统一换成留白语言：无头部底色、无胶囊、无实心蓝块；宋体只负责主值与品牌落款，说明小字一律无衬线；发丝线分隔；抄写钮是一枚 26dp 细线方框里的「抄」。
+
+### 组件视觉 · 丁案「留白」（三款同一语言）
+
+- **色板**：浅色 `cw_bg` 暖纸白 #FAF8F3 / `cw_ink` #1B1B1D / `cw_ink2` #8F8D88 / `cw_ink3` #A6A49E / `cw_line_soft` #E9E7E1 / 新增描边色 `cw_outline` #C2C1BD；深色 `cw_d_bg_start` #0F1012 / `cw_d_ink` #F4F1EA / `cw_d_ink2` #7D7B76 / `cw_d_ink3` #5E5D59 / `cw_d_line_soft` #222326 / `cw_d_outline` #4F4F50；跟随系统四套限定符同步（`sys_outline` 加入 values / values-night / values-v31 / values-night-v31，v31 以系统中性色为主，壁纸 Accent 只留给空态文字）。
+- **布局（`CwWidgetViews.kt` 重写）**：头部改为 `QuietHeader`（左「随身帖」宋体小字 + 右「翻全帖 ›」淡字，去掉圆形「存」印记与胶囊底）；`WideRow` kicker 10sp 无衬线 → 主值 18.5sp 宋体加粗 → 右侧 `CopyBox`；`CopyBox` 为 26dp 细线方框（外描边 1dp `palette.outline` + 内衬底色 + 居中宋体「抄」，应用锁时显示「›」）；行间与脚注上方用 1dp 发丝线；4×2 有余量时显示脚注「共 N 张 · 点一下抄下」（快照新增 `total`）；2×2 同款头部 + kicker + 20sp 宋体主值（最多两行）+ why 脚注 + 细线「抄」框；4×1 快捷条去掉实心胶囊，四键等宽「图标 + 宋体小字」并用 1dp 发丝竖线隔开，不再有主次填色。
+- **低版本兜底**：新增 `drawable/cw_shape_tile.xml`（3dp 圆角方块）+ `GlanceModifier.cwTile`，Android 12 以下细线框 / 快捷条键用着色形状兜底；删除不再使用的 `cw_shape_oval.xml`。
+- **动态条数适配新行高**：`wideRowsForHeight` 改按丁案估算（扣 26 上下 padding + 16 头部 + 4 间距；首行 45dp、之后每行 +1dp 发丝线），4×2 约 3 条 / 4×3 约 4 条 / 4×4 约 5 条；脚注仅在余量 ≥ 18dp 时显示。
+- **预览图**：三张 `widget_preview_{wide,small,bar}.png` 按丁案重绘（640×320 / 320×320 / 640×160，resvg 生成，三张 MD5 各异）。
+
+### 验证与发布
+
+- `tests/run_all.py` **202 断言**（v3.12 视觉断言改 `cw_shape_tile`、删 `cw_shape_oval` 要求；v3.13 行高公式断言更新；新增 v3.14 丁案视觉契约）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：113 / 3.14.0 / sw v3.43.0；11,745,033 字节，MD5 `0baf2bfe8785ff3334dc868ba3ee597b`，签名 `00a57aa0…79e508e`；`aapt2 dump resources` 见 `drawable/cw_shape_tile`、`color/cw_outline`、新 `widget_preview_wide`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，丁案在桌面上的宋体渲染、三款观感与拉伸后条数需真机确认（B-23）。
+
+---
+
 ## v3.13.0 — 2026-12-19
 
 > 修复用户真机反馈：桌面 4×2 组件拉大后仍固定显示 2 条。根因：① 快照只推顺手 top3；② Glance 默认 `SizeMode.Single` 按最小尺寸组合一次，resize 不重绘；③ 渲染写死 `forEach` 全部条目、不看高度。现改为按当前高度动态算条数。
