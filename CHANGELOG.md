@@ -4,6 +4,38 @@
 
 ---
 
+## v3.9.0 — 2026-12-19
+
+> 两条反馈：**① 小组件只剩深色** → 去掉 `values-night` 单一深色，改为设置里可选 **浅色（默认）/ 深色 / 跟随系统**，原生按主题显式给背景、文字、图标着色；**② 首页「复制 / 复制全部」与详情「抄 / 抄全部」措辞不一致** → 全部统一为「抄」：首页 `抄下 / 抄全部`，详情 `轻点抄下 / 抄全部`，成功与失败提示也同名。
+>
+> 版本四件套：versionCode **108** / versionName **3.9.0** / sw **v3.38.0**；APK 9,806,067 字节，MD5 `2458af4c1050e0c715d779c8c9c15b98`，签名 `00a57aa0…79e508e`；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.9.0.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 小组件外观：浅色（默认）/ 深色 / 跟随系统
+
+- 去掉 `res/values-night/colors.xml`（此前系统深色模式会把三款组件一律染成深色，且没有入口切回浅色）。
+- `DEFAULT_SETTINGS.widgetTheme = 'light'`；`normalizeSettings` 只接受 `system / dark`，其余归一为 `light`；`renderSettingsBody` 新增「桌面组件」一行三段：跟随系统 / 浅色 / 深色（默认浅色，与 App 晴空蓝白一致），点击即 `saveSettings()` + toast + `syncWidgetSnapshot` 刷新组件。
+- `syncWidgetSnapshot` 传 `theme`；`WidgetPlugin.updateSnapshot` 存 `WidgetStore.setTheme` 并写进快照；`WidgetRenderer.resolveDark` 按 `theme`（system 时看 `Configuration.UI_MODE_NIGHT_MASK`）选择浅 / 深色板：
+  - 背景：`widget_bg.xml` / `widget_bg_dark.xml`、`widget_link_pill` / `_dark`、`widget_pill_soft` / `_dark`、`widget_copy_circle` / `_dark`，用 `RemoteViews.setInt(viewId, "setBackgroundResource", res)` 切换；
+  - 文字：`setTextColor` 逐控件设 `cw_ink / cw_ink2 / cw_ink3 / cw_blue` 或 `cw_d_*`；
+  - 图标：`setColorFilter` 统一着色（深色强调蓝 `#8AB8FF`）；主按钮保持品牌蓝 `#2563EB` + 白字；
+  - 分隔线：`setBackgroundColor(cw_line_soft / cw_d_line_soft)`；`values/colors.xml` 新增 `cw_d_*` 深色令牌，布局补 `w_title`（2×2）/ `w_c`（2×2 抄写钮）/ `w_ic_*` + `w_t_*`（4×1 四键图标与文字）供着色。
+- `CwWidgetBase` 仍监听 `CONFIGURATION_CHANGED / LOCALE_CHANGED`，跟随系统档切换深浅色后即时重绘；`values-night` 移除后 `colorPrimary/colorPrimaryDark/colorAccent` 回到 `values/colors.xml`。
+
+### 抄写文案统一（首页与详情同名）
+
+- 首页卡片动作：`复制` → **`抄下`**，`复制全部` → **`抄全部`**（`aria-label` 同步「抄下 / 抄下全部内容」）；两值相同时仍只显示「抄下」。
+- 阅读页「抄下全部内容」→ **`抄全部`**（与首页同名）；提示仍为「轻点抄下 / 轻点抄下 · 按住细看」。
+- 结果与错误提示统一：成功 `已抄下` / `全部内容已抄下`；失败 `抄写失败`；空内容 `这条还没有可抄的内容` / `这条还没有内容`；首页与阅读页共用同一套。
+- 设置由三行变四行：应用锁 / 字体大小 / 桌面组件 / 备份与恢复；`tests/run_all.py` 设置断言同步为四行（`set-row-col` 2 个）。
+
+### 验证
+
+- `tests/run_all.py` **192 断言**（v3.9 组件外观 + 抄写文案统一两条契约，更新设置四行/阅读「抄全部」断言；v3.8 的 `values-night` 断言替换为显式色板断言）；`tests/now-rules.test.cjs` 259；六项样式门禁全过；无头 Edge 实测：首页动作 `抄下|抄全部`、设置 4 行（桌面组件三段「跟随系统|浅色*|深色」）、点深色后保存 `widgetTheme=dark`、详情按钮 `抄全部`、提示 `轻点抄下`。
+- APK：9,806,067 字节，MD5 `2458af4c1050e0c715d779c8c9c15b98`；签名 `00a57aa0…79e508e`；`aapt2 dump badging` 为 `com.cardwallet.app / 108 / 3.9.0 / minSdk 23`；`aapt2 dump resources` 含 `widget_bg_dark`、`widget_copy_circle_dark`、`cw_d_bg_start`；APK 内 6 个前端资源与源码 MD5 一致。
+- **未做**：本机无 Android 设备，组件浅 / 深 / 跟随系统在桌面上的实际渲染与切换后立即刷新需真机确认（逻辑与资源已编译进 APK）。
+
+---
+
 ## v3.8.0 — 2026-12-18
 
 > 按真机四条反馈修复 + 改版：**① 长按快捷方式**图标重画为品牌蓝圆角磁贴 + 白色 glyph，点击直达对应页（不再只打开 App）；**② 小组件选择器**三款各自独立预览图 + 真实布局预览（不再三张一模一样的缩略图）；**③ 快捷条 / 卡片动作**扫一扫 / 粘贴板 / 写一条 / 翻全帖全部可用（4×1 补第 4 键「翻全帖」）；**④ 小组件视觉改版**（渐变圆角卡 / 链接胶囊 / 圆形抄写钮）+ 跟随系统深浅色主题 + 标准 AppWidget 负一屏兼容（`home_screen` + `minResize` + 预览）。
