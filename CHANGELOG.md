@@ -4,6 +4,25 @@
 
 ---
 
+## v3.13.0 — 2026-12-19
+
+> 修复用户真机反馈：桌面 4×2 组件拉大后仍固定显示 2 条。根因：① 快照只推顺手 top3；② Glance 默认 `SizeMode.Single` 按最小尺寸组合一次，resize 不重绘；③ 渲染写死 `forEach` 全部条目、不看高度。现改为按当前高度动态算条数。
+
+### 动态条数（拉伸自适应）
+
+- **快照扩到 12 条**：`app.js` `syncWidgetSnapshot` `recs.slice(0, 3)` → `slice(0, 12)`；`WidgetPlugin.updateSnapshot` 循环 `i < 12`；`WidgetSnapshot.load` `minOf(arr.length(), 12)`（最多存 12 条展示值 + 加密副本，顺手位顺序不变）。
+- **Wide 启用精确尺寸**：`WidgetWide` `override val sizeMode: SizeMode = SizeMode.Exact`——桌面拉伸哨兵时 Glance 按新尺寸重新组合。
+- **按高度算条数**：`CwWidgetViews.kt` 新增 `wideRowsForHeight(height, total)`：扣除上下 padding 24 + 头部 20 + 头部到首行 9；首行 40dp、之后每行 +12dp（6 + 1dp 发丝线 + 6）→ 4×2 约 150–180dp 显示 2 条，4×3 约 3–4 条，4×4（260dp+）约 5 条；至少 1 条，不超过快照条数；`snap.items.take(rows)` 渲染。
+- **设计稿（待选定）**：`docs/design/v3.17-小组件质感四案.html`——参考微信读书小卡片质感（墨底 / 暖纸、衬线大字、描边方框单字、大留白）出甲「夜读」/ 乙「书页」/ 丙「索引」/ 丁「留白」四案，各展示 4×2 与 4×4 条数变化，尚未改生产视觉。
+
+### 验证与发布
+
+- `tests/run_all.py` **201 断言**（v3.6 JS 快照断言补 `recs.slice(0, 12)`、v3.12 组件断言补 `SizeMode.Exact`、新增 v3.13 动态条数契约）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：112 / 3.13.0 / sw v3.42.0；11,792,928 字节，MD5 `1677f3c36febe6fea68d3fd248ca743d`，签名 `00a57aa0…79e508e`；`dexdump` 见 `WidgetWide / CwGlanceReceiver / WidgetCopyAction`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，拉伸后条数变化、四案观感均需真机 / 浏览器确认。
+
+---
+
 ## v3.12.0 — 2026-12-19
 
 > 桌面小组件按 **方案 B** 迁到 **Jetpack Glance 1.2**（Kotlin 2.1.20 + Compose 编译器插件）：三款组件的 RemoteViews 手绘布局与逐控件 `setInt / setTextColor` 着色全部删除，改为 Composable 声明式渲染；外观默认改为「跟随系统」——Android 12+ 走 `@android:color/system_accent1_*` / `system_neutral*` 壁纸动态取色与深浅色，Android 12 以下走 `values-night` 品牌色兜底；纯色平铺 + 系统卡片圆角，去掉渐变 / 描边。
