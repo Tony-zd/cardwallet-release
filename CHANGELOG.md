@@ -4,6 +4,43 @@
 
 ---
 
+## v3.8.0 — 2026-12-18
+
+> 按真机四条反馈修复 + 改版：**① 长按快捷方式**图标重画为品牌蓝圆角磁贴 + 白色 glyph，点击直达对应页（不再只打开 App）；**② 小组件选择器**三款各自独立预览图 + 真实布局预览（不再三张一模一样的缩略图）；**③ 快捷条 / 卡片动作**扫一扫 / 粘贴板 / 写一条 / 翻全帖全部可用（4×1 补第 4 键「翻全帖」）；**④ 小组件视觉改版**（渐变圆角卡 / 链接胶囊 / 圆形抄写钮）+ 跟随系统深浅色主题 + 标准 AppWidget 负一屏兼容（`home_screen` + `minResize` + 预览）。
+>
+> 版本四件套：versionCode **107** / versionName **3.8.0** / sw **v3.37.0**；APK 9,802,989 字节，MD5 `50dcf04999b1d9871f017a816ddedd85`，签名 `00a57aa0…79e508e`；APK 已上传 GitHub / Gitee Release（附件 `cardwallet-latest.apk` / `cardwallet-v3.8.0.apk`），`cardwallet-release` 发布仓（`index.html` / `download.html` / `CHANGELOG.md` / `apk/`）已同步。
+
+### 根因与路由修复（快捷方式 / 组件动作点击无效）
+
+- **根因 1**：静态 `res/xml/shortcuts.xml` 里的 `<extra android:name="cw_route">` 不被系统 ShortcutParser 解析，四个快捷方式启动 `MainActivity` 时没有携带路由。
+- **根因 2**：本项目**未安装 `@capacitor/preferences`**（`capacitor.plugins.json` 为空、`capacitor.build.gradle` 无依赖），`window.Capacitor.Plugins.Preferences` 恒为 `undefined`；旧版 `MainActivity` 写入 `CapacitorStorage` 的 `cardwallet.pending_route`，JS `pullPendingRoute()` 用 `getPrefs()` 恒为 null 永远读不到——所以快捷方式、组件「扫一扫/粘贴板/写一条/翻全帖」全部只打开 App、不执行动作。组件复制不依赖 JS prefs，故只有复制能用。
+- **修复**：
+  - `shortcuts.xml`：4 项路由改编码在 `android:data="cardwallet://action?route=scan|paste|compose|library"`（不再依赖 `<extra>`）。
+  - `WidgetRenderer.openPI` / `WidgetActionReceiver.launchApp`：Intent 同时带 `data` URI（`cardwallet://action?route=…`）与 `cw_route` extra，并加 `FLAG_ACTIVITY_CLEAR_TOP`。
+  - `MainActivity.handleRouteIntent`：先读 `cw_route` extra，为空再解析 `intent.getData()` 的 `route` 查询参数；写入 `WidgetStore.setPendingRoute()`（`cw_widget` 私有 prefs 的 `pending_route`），消费后清掉 extra 与 data 防止重建重复触发；保留 `__cwOnRouteAvailable` 热启动回调。
+  - `WidgetStore`：新增 `setPendingRoute / consumePendingRoute`（取走即删，一次消费）；`WidgetPlugin`：新增 `@PluginMethod consumeRoute()`。
+  - `app.js pullPendingRoute()`：优先调用 `window.Capacitor?.Plugins?.Widget.consumeRoute()`；Preferences 分支仅作历史兜底。冷启动由 JS 启动后消费、热启动由 `__cwOnRouteAvailable` 立即消费；`flushPendingRoute` 仍要求 `ready + 未锁屏 + 已过隐私`，解锁 / 隐私同意后自动补执行。
+  - `WidgetRenderer.buildBar`：4×1 快捷条补第 4 键「翻全帖」（`w_btn_library` → `library` 路由），与 wide/small 右上「翻全帖 ›」一致。
+
+### 快捷方式图标重设计
+
+- `res/drawable/ic_sc_{scan,paste,compose,library}.xml` 由 24dp 透明底细线蓝描边改为 **48dp 品牌蓝圆角磁贴**（`@color/cw_blue_fill` 36dp 圆角方块 + `@color/cw_on_fill` 2.3–2.8 描边白色 glyph），深色 / 浅色壁纸下都清晰、四个动作形态差异明显；`colors.xml` 新增 `cw_blue_fill / cw_on_fill` 语义色。
+
+### 小组件：预览、样式、深色主题、负一屏
+
+- **独立缩略图**：三款 `widget_{wide,small,bar}_info.xml` 各自 `android:previewImage="@drawable/widget_preview_*"`（`drawable-nodpi/` 下三张独立 PNG，MD5 互不相同：4×2 三行卡 / 2×2 单张卡 / 4×1 四键条）+ `android:previewLayout="@layout/widget_*"`（Android 12+ 真实布局预览）+ 独立 `description` 文案（`widget_wide_desc / widget_small_desc / widget_bar_desc`），不再统一回退成 App 图标。
+- **视觉改版**：`widget_bg.xml` 改渐变 + 24dp 圆角 + 1dp 描边；`widget_link_pill.xml`（翻全帖/翻 › 胶囊）、`widget_copy_circle.xml`（圆形抄写钮）、`ic_w_library.xml`（翻全帖图标）新增；三套布局去掉旧的粗糙间距，统一「存」印 20dp / 标题 11sp / 眉批 10sp / 主值 15.5sp（2×2 为 19sp 两行）/ 分隔线发丝级；2×2 用权重把脚注 + 抄写钮压到底部，修复旧版大片空白；4×1 四键等高 44dp + 等宽权重。
+- **深色主题**：新增 `res/values-night/colors.xml` 覆盖全部 `cw_*`（底 `#1D283C→#141C2B`、墨 `#F2F5FA / #C7D2E1 / #8E9DB2`、强调 `#8AB8FF`、填充按钮仍 `#2563EB` 配白字）；所有组件 drawable / vector 改引 `@color/cw_*`，随系统深浅色自动切换；`CwWidgetBase.onReceive` 监听 `ACTION_CONFIGURATION_CHANGED / ACTION_LOCALE_CHANGED` 即时 `WidgetRenderer.updateAll`，三个 receiver 的 intent-filter 同步声明 `CONFIGURATION_CHANGED`。
+- **负一屏 / 主流桌面**：三款保持标准 `AppWidgetProvider` + `widgetCategory="home_screen"`，补 `minResizeWidth/Height`、`maxResizeWidth/Height`、`targetCellWidth/Height`、`previewLayout / previewImage`、`description`；不引入私有 API，vivo / OPPO / 小米 / 华为 / 荣耀等负一屏在允许添加第三方桌面组件的机型上可直接选用（个别系统限定官方组件的机型不可绕过）。
+
+### 验证
+
+- `tests/run_all.py` **191 断言**（v3.6 快捷方式/路由两条旧断言更新为 data URI + WidgetStore/consumeRoute 链路，新增 4 条 v3.8 契约：路由修复、48dp 图标、独立预览 PNG/描述、values-night 主题 + `CONFIGURATION_CHANGED`、四键快捷条/样式令牌/负一屏属性）；`tests/now-rules.test.cjs` 259 断言；六项样式门禁全过。
+- APK：9,802,989 字节，MD5 `50dcf04999b1d9871f017a816ddedd85`；签名 `00a57aa0…79e508e`；`aapt2 dump badging` 为 `com.cardwallet.app / 107 / 3.8.0 / minSdk 23`；`aapt2 dump resources` 含 `widget_preview_wide/small/bar`、`ic_sc_scan`、`cw_bg_start` 等新增资源；APK 内 6 个前端资源与源码 MD5 一致。
+- **未做**：本机无 Android 设备，长按快捷方式 / 负一屏添加 / 组件点击往目标页跳转需真机复测（路由链路已按静态契约 + Compile 校验，无真机日志）。
+
+---
+
 ## v3.7.0 — 2026-12-18
 
 > 按用户 3 条反馈落地：**① 首页卡片就地「复制 / 复制全部」**（点卡体仍进阅读页）；**② 顺手「换一批」**（每批 3 条轮换全量排序，显示第 x / y 批，切批入场动效）；**③ 锁屏整页不透明遮盖**（锁定时 #app 整体隐藏 + inert，背后内容不可见）**与自绘四位圆点数字键盘**（锁屏 / 设置应用锁 / 关闭应用锁共用，错码抖动 + 震动）。
