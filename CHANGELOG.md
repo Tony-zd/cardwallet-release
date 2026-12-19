@@ -4,6 +4,31 @@
 
 ---
 
+## v3.12.0 — 2026-12-19
+
+> 桌面小组件按 **方案 B** 迁到 **Jetpack Glance 1.2**（Kotlin 2.1.20 + Compose 编译器插件）：三款组件的 RemoteViews 手绘布局与逐控件 `setInt / setTextColor` 着色全部删除，改为 Composable 声明式渲染；外观默认改为「跟随系统」——Android 12+ 走 `@android:color/system_accent1_*` / `system_neutral*` 壁纸动态取色与深浅色，Android 12 以下走 `values-night` 品牌色兜底；纯色平铺 + 系统卡片圆角，去掉渐变 / 描边。
+
+### 桌面小组件迁 Jetpack Glance（方案 B）
+
+- **依赖与工具链**：根 `build.gradle` 增 `org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20` 与 `compose-compiler-gradle-plugin:2.1.20`；`app/build.gradle` 应用 `org.jetbrains.kotlin.android` / `org.jetbrains.kotlin.plugin.compose`，`kotlinOptions.jvmTarget = '21'`（对齐 `capacitor.build.gradle` 末尾写入的 Java 21），新增 `androidx.glance:glance-appwidget:1.2.0`（不引 glance-material3）。
+- **Kotlin 新文件**：`CwWidgetViews.kt`（`CwWideContent / CwSmallContent / CwBarContent` 三款 Composable + `cwRoot / cwRound / cwOval` 修饰符 + `routeIntent` 路由 Intent + `copyAction` 回调参数）；`CwWidgetProviders.kt`（`WidgetWide / WidgetSmall / WidgetBar : GlanceAppWidget` + `provideGlance`、`CwGlanceReceiver`、三个 Provider、`WidgetCopyAction : ActionCallback`）；`WidgetSnapshot.kt`（快照模型 + `CwPalette`）；`WidgetRenderer.kt`（`object WidgetRenderer`，`@JvmStatic updateAll` 后台 Scope 依次 `updateAll` 三款）。删除 `WidgetRenderer.java / CwWidgetBase.java / WidgetActionReceiver.java`。
+- **行为保持**：Provider 类名（`WidgetWideProvider / WidgetSmallProvider / WidgetBarProvider`）不变，桌面上已添加的旧组件升级后继续绑定；未开应用锁点卡片 / 抄写钮走 `actionRunCallback<WidgetCopyAction>`（解密主值 → 剪贴板 → `addPendingCopy` → Toast「已抄下」，失败回退 `card:<id>`）；应用锁开启只显示 `••••••••`，点击改 `actionStartActivity` 直达 `card:<id>` 解锁；「翻全帖 / 翻 ›」与快捷条四键（扫一扫 / 粘贴板 / 写一条 / 翻全帖）仍走 `cardwallet://action?route=…` data URI + extra；空态文案与 2×2 脚注（`为何 · 点一下抄`）不变。
+
+### 适配系统主题
+
+- **三档色板**：设置仍为「跟随系统 / 浅色 / 深色」，**默认改为跟随系统**（`DEFAULT_SETTINGS.widgetTheme='system'`、`WidgetStore.getTheme` / `WidgetPlugin` 缺省同为 `system`）；`CwPalette.of(theme)` → light 用 `cw_*`、dark 用 `cw_d_*`、system 用 `sys_*`，全部以资源 ID 构造 `ColorProvider`。
+- **system 令牌四套限定符**：`values/colors_sys.xml`（品牌浅色兜底）、`values-night/colors.xml`（品牌深色兜底，仅 `sys_*`）、`values-v31/colors.xml`（`system_neutral1_10 / neutral1_900 / accent1_600 / accent1_100 / neutral2_100 …`）、`values-night-v31/colors.xml`（`system_neutral1_900 / neutral1_100 / accent1_200 / accent1_700 …`）。Android 12+ Glance 把资源引用写进 RemoteViews（`setViewBackgroundColorResource` / `setTextViewTextColorResource` / `setImageViewColorFilterResource`），桌面进程按系统主题与壁纸解析；12 以下 `CwGlanceReceiver.onReceive` 监听 `CONFIGURATION_CHANGED` → `goAsync()` + 三款 `updateAll` 重绘，三个 receiver 的 intent-filter 保留。
+- **视觉对齐系统卡片**：纯色平铺（无渐变 / 描边 / 投影）；根容器 `cornerRadius(R.dimen.cw_widget_radius)` + `appWidgetBackground()`，圆角 `values/dimens.xml` 12.67dp、`values-sw411dp/dimens.xml` 14.48dp；Android 12 以下无原生 `cornerRadius`，`cw_shape_round / cw_shape_oval` 白色形状 + `ColorFilter.tint` 兜底（`Image` 着色走 `TintColorFilterParams`，≤30 与 S+ 均支持；`background(Image)+ColorFilter` 仅 ≤30，S+ 走原生 `background(color).cornerRadius`）。
+- **预览与配置**：三份 `widget_*_info.xml` 的 `initialLayout` 改 `@layout/glance_default_loading_layout`、移除 `previewLayout`（保留各自 `previewImage` PNG 与 `description`）；删除 `res/layout/widget_{wide,small,bar}.xml` 与 11 份旧组件 drawable（`widget_bg* / widget_link_pill* / widget_copy_circle* / widget_pill_* / widget_dot_blue / widget_seal`）；`colors.xml` 精简为仍用到的 `cw_* / cw_d_*` 令牌。
+
+### 验证与发布
+
+- `tests/run_all.py` **200 断言**（重写 12 条小组件断言为 17 条 v3.12 Glance / 系统主题 / 外观设置契约，+5）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：111 / 3.12.0 / sw v3.41.0；11,792,954 字节（较 v3.11.0 +1,985,405 字节，Compose Runtime + Glance 经 R8 后），MD5 `d63e989e72946111152458e1744b3361`，签名 `00a57aa0…79e508e`；`dexdump` 确认 `WidgetWide / WidgetSmall / WidgetBar / CwGlanceReceiver / WidgetCopyAction / CwPalette / CwWidgetViewsKt` 与三个 Provider 均在 DEX；`aapt2 dump xmltree` 确认 `initialLayout=@0x7f0b0175`（`glance_default_loading_layout`）、`previewImage` 在位、`previewLayout` 已去；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，Glance 实际渲染、点击回调（剪贴板 / Toast / 解锁直达）、系统深色与壁纸换色实时刷新、Android 12 以下圆角兜底均未真机冒烟（B-23）。
+
+---
+
 ## v3.11.0 — 2026-12-19
 
 > 用户从 v3.16 四案选定 **甲「探出」**：应用图标不再是「蓝底正中放一张白卡」——白卡从一条横槽里探出上半截、一枚主色蓝圆点、深天青到群青渐变底。Android 全密度图标与 PWA `icon.svg` 同步替换。
