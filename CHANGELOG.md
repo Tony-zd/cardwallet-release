@@ -4,6 +4,29 @@
 
 ---
 
+## v3.18.0 — 2026-12-19
+
+> 两条真机反馈：① 4×2 组件两行下面留了一块明显空白，且只能 4×2 / 4×4，要支持 4×3；② 在 App 设置里切换小组件主题后，桌面组件不立即跟着换。
+
+### 1. 行均分剩余高度 + 支持 4×3（及 4×5）
+
+- **底部空白根因**：桌面把实际高度拉到比响应式断点高（实际 ~190dp，命中 158 档），内容按 48dp 固定行高画完只有 142dp，剩下的空间没人占。
+- **修法**：`CwWideContent` 每行包一层 `Box(GlanceModifier.fillMaxWidth().defaultWeight().clickable(action), contentAlignment = Alignment.CenterStart)`——`defaultWeight` 让行**均分 Column 的剩余高度**（RemoteViews 按真实高度测量，不管实际比断点多高都占满），行内内容垂直居中；整行 Box 仍是唯一热区（`InkRow` 改为纯展示）。脚注仍只在断点余量 ≥ 18dp 时出现。
+- **4×3 / 4×5**：`widget_wide_info.xml` `maxResizeWidth 360→460dp`、`maxResizeHeight 260→460dp`（此前高度上限卡住 4×3 及以上）；`WIDE_BUCKETS` 由 11 档扩到 14 档（110 → 422dp，步进 24dp）：110→1 / 134→1+脚注 / 158→2 / **182→2+脚注** / 206→3 / **230→3+脚注（4×3）** / 254→4 / 278→4+脚注 / 302→5 / 326→5+脚注 / 350→6 / 374→6+脚注 / 398→7 / 422→7+脚注；描述文案改「4×2 起 · 随手帖：可拉高到 4×3 / 4×4 / 4×5，条数随高度增加」。
+
+### 2. 切换组件主题立即刷新桌面
+
+- **根因**：设置里 `#segWidget` 点击只做 `state.settings.widgetTheme = …; saveSettings(); renderSettingsBody(); toast(…)`，**没有调用 `syncWidgetSnapshot()`**——原生 `WidgetStore.setTheme` 与 `WidgetRenderer.updateAll` 根本没被触发；要等切后台触发 `visibilitychange` 才碰巧同步。
+- **修法**：点击后立即 `syncWidgetSnapshot()` → `WidgetPlugin.updateSnapshot` 写 `widget_theme` + 快照 → `WidgetRenderer.updateAll` 重绘三款组件；设置页提示「组件外观：…」与桌面同步变化。
+
+### 验证与发布
+
+- `tests/run_all.py` **205 断言**（v3.17 热区断言改为 `defaultWeight().clickable(action)`，新增 v3.18 契约：行均分盒、14 档断点、`maxResize 460dp`、`4×3` 文案、切主题调 `syncWidgetSnapshot`）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：117 / 3.18.0 / sw v3.47.0；11,742,315 字节，MD5 `b236ae14a2f16ac9742378ac4d309d01`，签名 `00a57aa0…79e508e`；`aapt2 dump xmltree` 确认 `maxResizeWidth/Height=460dp`、`targetCellWidth=4 / targetCellHeight=2`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，4×3 拉伸档位、实际高度下是否无底部空白、切主题后桌面刷新延迟需真机确认（B-23）。
+
+---
+
 ## v3.17.0 — 2026-12-19
 
 > 用户选定设计稿 v3.18 **乙案「墨条」**，同时修掉截图里的两个功能问题：① 整行点击与右侧「抄」方框绑同一个动作（重复）；② 点「抄」后 Toast 慢、连点越来越慢。
