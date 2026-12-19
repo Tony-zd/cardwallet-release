@@ -4,6 +4,36 @@
 
 ---
 
+## v3.10.0 — 2026-12-19
+
+> 按选定实现设计稿 v3.11 **方案乙「双格页脚」**：把首页的胶囊按钮与详情的脚注文字链，换成首页与详情共用的整行双格页脚——一根发丝线分出上下，左右各占一半、44px 高：左「抄下」主色蓝，右「抄全部」墨色，整格可点、按下铺柔蓝；两值相同（便签 / 开票）只留一格「抄下」。
+
+### 首页卡片：卡片底部双格页脚
+
+- `entryHTML`：`opts.quick` 时为条目加 `has-acts`，输出 `.e-split`（`抄下` `data-act="copy"` / `抄全部` `data-act="copyall"`，`hasAll = copyAllText !== copyText`）；图标用内联 SVG（`CW_ICON_COPY / CW_ICON_ALL`，`stroke: currentColor`）。
+- 卡片 `.entry.has-acts` 用 `--card-pad: .8125rem var(--card-pad-x) 0` + `overflow: hidden`，页脚 `margin: .5625rem calc(-1 * var(--card-pad-x)) 0` 通栏贴底并继承 16px 圆角；点击委托从 `.e-act` 改为 `.e-split-btn`。
+- 两值相同的条目（便签 / 开票）只显示一整行一格的「抄下」，不再出现第二个同义的按钮。
+
+### 详情页：同一组件收尾
+
+- 删除 `COPY_ALL_BTN`、`.r-hint-row`、`.r-copyall`（原「右侧墨字下划线」文字链）；新增 `readerActsHTML(card)`：字段 / 提示 / 次数之后输出同一 `.e-split.r-split`（普通卡「抄下 / 抄全部」，便签与开票只留「抄下」）。
+- `#rCopyOne` → `doReaderCopy(card, false)`，`#rCopyAll` → `doReaderCopy(card, true)`；轻点大字抄主值、按住 300ms 看全号、已抄印与次数即时刷新均保持不变。
+- `#rBody.has-split` 清掉底部 padding，页脚用 `--r-pad-x` 负边距通栏并自带底部圆角；编辑态移除 `has-split` 恢复表单留白。
+
+### 样式与令牌
+
+- `tokens.css`：新增 `--card-pad-x: .9375rem`、`--r-pad-x: 1rem`；`--card-pad` 改为 `var(--card-pad-x)`。
+- `base.css`：删除 `.e-acts / .e-act / .e-act-main`；新增 `.e-split / .e-split-btn / .e-split-btn + .e-split-btn / svg / :active`、`.entry.has-acts`、`.entry .e-split`（44px 触区；左格 `--red`，右格 `--ink-2` + 顶部/中间 `--rule-soft` 发丝线；图标 `.all` 用 `--ink-3`；`prefers-reduced-motion` 关闭过渡）。
+- `components.css`：`.r-body` padding 改用 `--r-pad-x`；新增 `.r-body.has-split`、`.r-split`。
+
+### 验证与发布
+
+- `tests/run_all.py` **193 断言**（更新 v3.9 文案统一、v3.2 阅读、v3.7 首页三条断言，新增 v3.10 双格页脚契约）；`tests/now-rules.test.cjs` 259；六项样式门禁全过（裸色 0 / 内联 style 0）。
+- 无头 Edge 390×844 实测：首页 44px 双格（左 `rgb(37, 99, 235)`、右 `rgb(71, 84, 103)` + 1px 分隔线）、抄全部 payload 与 toast、便签单格、详情通栏页脚（宽 352/354、底部 16px 圆角）、编辑态 `has-split` 移除且 padding-bottom 恢复 20px；APK 109/3.10.0 9,806,707 字节，MD5 `9ee82ed50c4758e6fc2ef42335c3c366`，签名 `00a57aa0…79e508e`；APK 内 6 个前端资源与源码 MD5 一致。
+- **未做**：本机无 Android 设备，WebView 内双格页脚的实际触感与系统返回手势需真机确认（逻辑与资源已编译进 APK）。
+
+---
+
 ## v3.9.0 — 2026-12-19
 
 > 两条反馈：**① 小组件只剩深色** → 去掉 `values-night` 单一深色，改为设置里可选 **浅色（默认）/ 深色 / 跟随系统**，原生按主题显式给背景、文字、图标着色；**② 首页「复制 / 复制全部」与详情「抄 / 抄全部」措辞不一致** → 全部统一为「抄」：首页 `抄下 / 抄全部`，详情 `轻点抄下 / 抄全部`，成功与失败提示也同名。
