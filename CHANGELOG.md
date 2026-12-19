@@ -4,6 +4,34 @@
 
 ---
 
+## v3.20.0 — 2026-12-19
+
+> 两条反馈：① 账号类卡片的密码一直看不到/抄不出，这不是密码管理器，只是图方便；② 点进详情、点修改应看到全部信息，抄全部也应抄出全部信息。
+
+### 1. 详情页 = 全部信息（不再打码、不再按住细看）
+
+- **主值完整显示**：`readHTML` 主值改为 `fullValue(card, pk, raw)`（银行卡 / 信用卡 / 会员卡 / 交通卡号四位分组；其余原样），`data-secret="0"`、提示改「轻点抄下」——详情页不再显示 `6217 •••• 1100` 这类脱敏值，也不再需要「按住 300ms 看全号」。首页列表 `digest()` 仍保持脱敏摘要（防旁人一眼看到）。
+- **密码行**：`readHTML` 字段行不再过滤 `password`；密码行渲染为 `••••••` + 右侧小眼睛按钮（`data-pw-toggle`，`aria-pressed` / `aria-label` 同步「查看密码 / 隐藏密码」），点一下切明文、再点回到掩码。`togglePwEye()` 统一处理详情行（`.rf-pw` 的 `data-pw`）与编辑框（`.ef-pw` 的 `type=password/text`）。
+- **CVV 等全部字段**：`readHTML` 行过滤只剩 `f.k !== pk`（不再排除 `HIDDEN_EDIT_KEYS`），信用卡 CVV 在详情页直接显示。
+
+### 2. 修改 / 写一条 = 全部字段可看可改
+
+- `fieldFormHTML` 不再过滤 CVV（`fieldDefs(kind)` 全量输出）；密码输入框用 `.ef-pw` 包裹（`type="password"` 默认掩码 + 右侧小眼睛 `data-pw-toggle`）；字段外壳 `<label>` 改 `<div class="ef">` 避免按钮嵌套在 label 里误触发。
+- 新增 `.rf-eye / .rf-pw` 与 `.ef-pw / .ef-eye` 样式（全部走令牌，无裸色；图标 `stroke: currentColor`）；`bindStaticEvents` 用 document 事件委托绑定 `[data-pw-toggle]`，详情 / 修改 / 写一条确认表单三处动态生成的组件共用。
+
+### 3. 抄全部 = 全部信息
+
+- `copyAllText` 删除 `if (HIDDEN_EDIT_KEYS.has(f.k) || f.k === 'password') return;`，按字段定义逐行输出「标签：值」，含密码与 CVV；账号类首页摘要副行 `密码已存` 改为 `含密码`（详情内可看）。
+
+### 验证与发布
+
+- `tests/run_all.py` **209 断言**（v3.5 账号、B1 阅读、抄全部三条旧断言更新为 v3.20 契约；新增「修改表单全部字段 + 小眼睛样式」断言）；`tests/now-rules.test.cjs` 259；六项样式门禁全过（`.rf-eye / .ef-eye` 无裸色）。
+- 无头 Edge 实测：账号卡片详情显示平台 / 账号 / 密码（`••••••` + 眼睛）/ 绑定手机 / 绑定邮箱 / 备注；点眼睛变 `Abc123456!`；修改表单密码输入框带小眼睛且可切明文。
+- APK：119 / 3.20.0 / sw v3.49.0；11,745,133 字节，MD5 `90eee23abb8197a0c582525a13eac3ad`，签名 `00a57aa0…79e508e`；APK 内 `assets/public/app.js` 与源码 MD5 一致。
+- **未做**：真机 WebView 中密码行眼睛的触控范围、输入框小眼睛在软键盘弹出时的位置需真机确认（B-23）。
+
+---
+
 ## v3.19.0 — 2026-12-19
 
 > 三条真机反馈：① 改组件主题桌面仍不刷新（v3.18 加的 `syncWidgetSnapshot()` 没根治）；② 组件要支持设置透明度；③ App 本身要支持主题设置。
