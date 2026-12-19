@@ -4,6 +4,42 @@
 
 ---
 
+## v3.22.0 — 2026-12-19
+
+> 安全加固一整轮（方案 B：百度 OCR 走 CloudBase 中转，客户端不再带密钥）+ 8 项加固 + 一轮代码评审与修复。
+> 云函数 `cw-ocr-proxy` 已部署到 `cardwallet-trial-d9eee4772e4a829`（Nodejs20.19 / 20s / 256MB），环境变量 `BAIDU_OCR_AK / BAIDU_OCR_SK / OCR_DEVICE_DAILY=30 / OCR_GLOBAL_DAILY=800` 已配置，HTTP 路由 `/cw-ocr-proxy` 已创建；冒烟测试返回百度原始 JSON（`words_result`）。
+
+### 1. OCR 改走 CloudBase 中转（客户端不再内置任何密钥）
+
+- **删**：`DEFAULT_BAIDU_OCR` 内置 `apiKey/secretKey`、`DEFAULT_OCR_MONTHLY_LIMIT` 与本地计数。
+- **加**：`cloudfunctions/cw-ocr-proxy/`（`index.js` + `package.json` + `cloudbaserc.json` + `README.md`）——POST `{path, image, params}`，密钥只读 `BAIDU_OCR_AK / BAIDU_OCR_SK` 环境变量；路径白名单（`accurate_basic / general_basic / idcard / bankcard / license / passport / webimage`）+ 参数白名单；按 `X-CW-Device`（随机设备号）与全局双限额（默认 30/设备/天、800/天）；token 进程内缓存；错误不回显内部细节。
+- **客户端**：`OCR_PROXY_URL` 指向 `https://cardwallet-trial-d9eee4772e4a829-1252866541.ap-shanghai.app.tcloudbase.com/cw-ocr-proxy`；`getActiveOcrCreds()` 有用户自备密钥走 `direct`，否则走 `proxy`；`baiduOCRRequest` 按模式分流（proxied 走 `HttpNative.post` 带 `X-CW-Device`，直连保留旧流程）。429/404 给明确文案。
+
+### 2. 其它安全加固（P0-2 / P1 / P2）
+
+- **加密导出改用户口令**：`encryptBackupWithPassphrase`（PBKDF2-SHA256 210000 次 + 16B 盐 + AES-GCM，产物 `ENC2:`），导出时弹口令框 `openPassDialog`；导入 `ENC2:` 时输入同一口令；旧 `ENCW:`（内置密钥）只保留解密路径兼容旧文件并提示。`buildBackupForEncryption` 同时剔除 `lockPassword / baiduApiKey / baiduSecretKey`；删除不再使用的 `encryptBackupWithBuiltinKey`。
+- **加密 fail-closed**：`encryptData` 不可用或失败返回 `null`（不再回退明文）；`save()/saveSettings()` 见 null 放弃写入并 toast；`decryptData` 加密不可用返回 `null`（不再把密文切前缀当明文）。
+- **防截屏**：新增 `SecurityPlugin`（`setScreenSecurityCheck / getScreenSecurityCheck`，存 `cw_security` prefs，默认开），`MainActivity` 启动即 `FLAG_SECURE` + Android 13+ `setRecentsScreenshotEnabled(!block)`；设置页新行「防截屏」开关（`#swScreen`）。
+- **剪贴板**：`ClipboardPlugin.writeText` / `WidgetCopyReceiver` 写入带 `EXTRA_IS_SENSITIVE`（API 33+ 系统预览隐藏；ClipDescription.setExtras 加 API 24 判断），并按 60s 自动清空（只清仍是本次写入的内容，SHA-256/摘要比对）；`ClipboardPlugin.clearIfOwn` 供外部调用。
+- **Keystore**：`CryptoPlugin` 新生成密钥加 `setUnlockedDeviceRequired(true)`（API 28+；仅影响新密钥，不动老密钥以免数据无法解密）。
+- **HttpNative 域名白名单**：只允许 `aip.baidubce.com`、`dav.jianguoyun.com` 与 `*.app.tcloudbase.com`，且强制 https；其余 `reject`。
+- **FileProvider 收窄**：`file_paths.xml` 只留 `cache-path`（删 `external-path path="."`）。
+- **其它**：删掉启动时 `console.error` 细节输出；缓存 token 不再带 `isDefault`。
+
+### 3. 代码评审与修复
+
+- 评审发现并修复：`ClipboardPlugin` 摘要 `String.format("%02x", b)` 字节符号扩展（改 `b & 0xFF`）；`clearIfStillOurs` 用 `getApplicationContext` 避免 handler 持 Activity 引用；`WidgetCopyReceiver` Kotlin `cm.hasPrimaryClip` 缺括号（编译失败已修）；`ClipDescription.setExtras` 在 API < 24 不存在（加版本判断）；`openPassDialog` 去掉内联 style（样式门禁回 0）；`encryptBackupWithBuiltinKey` 死代码清理。
+
+### 验证与发布
+
+- `tests/run_all.py` **211 断言**（更新 4 条旧断言：插件 11 个 / 设置七行 / 备份口径 / OCR 凭据；新增 v3.22 安全契约一条）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- 无头 Edge 实测：设置页七行与「防截屏」开关正常；备份加密导出弹口令框。
+- APK：121 / 3.22.0 / sw v3.51.0；11,747,418 字节，MD5 `4be1b97b376ebd0bd2cc7cc6521c2257`，签名 `00a57aa0…79e508e`。
+- **部署验证**：`tcb fn deploy cw-ocr-proxy --dir . --force` 成功；`tcb config update fn cw-ocr-proxy` 推送 4 个环境变量（timeout 20s / 256MB / Nodejs20.19 / handler index.main）；`tcb gateway route add --path /cw-ocr-proxy` 创建路由；`curl` 冒烟：非法路径 → `path_not_allowed`、过短图片 → `bad_image`、真实图片 → 百度 `words_result`。
+- **待办**：真机验证 `FLAG_SECURE`、`EXTRA_IS_SENSITIVE`、剪贴板定时清空、Keystore `setUnlockedDeviceRequired`、扫一扫端到端（B-23）。
+
+---
+
 ## v3.21.0 — 2026-12-19
 
 > 应用名从「信息卡包」改为「随身帖」——与 App 内书眉、锁屏标题、小组件落款统一；另调研了各厂商负一屏添加小组件的路径（见 `docs/research/负一屏小组件接入调研-2026-12-19.md`）。
