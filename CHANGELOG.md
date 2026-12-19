@@ -4,6 +4,26 @@
 
 ---
 
+## v3.21.0 — 2026-12-19
+
+> 应用名从「信息卡包」改为「随身帖」——与 App 内书眉、锁屏标题、小组件落款统一；另调研了各厂商负一屏添加小组件的路径（见 `docs/research/负一屏小组件接入调研-2026-12-19.md`）。
+
+### 应用改名「随身帖」
+
+- **Android 名**：`strings.xml` `app_name` / `title_activity_main` 改「随身帖」；`capacitor.config.json`（02 配置源 + 03 工程资产）`appName` 同步改。
+- **PWA**：`index.html` `<title>随身帖</title>`、`apple-mobile-web-app-title` 改「随身帖」；`manifest.json` `name` / `short_name` 改「随身帖」。
+- **文档 / 下载页**：`README.md`、`docs/需求整理.md`、`docs/README.md` 标题改「随身帖」；`04-APK产物/download.html` `<title>` 与 `<h2>` 改「随身帖」；`app.js` 头注释同步。
+- 小组件名称仍为「随身帖 · 顺手三张 / 顺手一张 / 快捷条」（符合 Xiaomi 规范「应用名称·小部件名称」且与 App 名不同）。
+- **负一屏调研**：`docs/research/负一屏小组件接入调研-2026-12-19.md`——荣耀负一屏只收上架荣耀快服务的卡片（仅加 meta-data 进不了）；小米 / OPPO / vivo 负一屏可加原生 AppWidget；华为 HarmonyOS 5+ 不支持安卓 AppWidget。四家用户添加入口与门槛见报告。
+
+### 验证与发布
+
+- `tests/run_all.py` **209 断言**、`tests/now-rules.test.cjs` 259、六项样式门禁全过。
+- APK：120 / 3.21.0 / sw v3.50.0；11,745,097 字节，MD5 `0334ea0fe421c4e827e7f7f9c19a9ff7`，签名 `00a57aa0…79e508e`；`aapt2 dump badging` 确认 `application-label:'随身帖'`；APK 内 `<title>随身帖</title>`、`app.js` MD5 与源码一致。
+- **未做**：荣耀 / vivo 的 widget meta-data 尚未写入 Manifest（报告 P0/P1 建议，待确认后做）。
+
+---
+
 ## v3.20.0 — 2026-12-19
 
 > 两条反馈：① 账号类卡片的密码一直看不到/抄不出，这不是密码管理器，只是图方便；② 点进详情、点修改应看到全部信息，抄全部也应抄出全部信息。
