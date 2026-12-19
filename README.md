@@ -56,7 +56,7 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 |---|---|---|
 | Gitee Release 附件（主） | https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.8.0/cardwallet-latest.apk | 国内主通道；gitee.com 域名（重定向至 foruda.gitee.com 附件），不触发域名信誉拦截；**微信 WebView 内会跳微信 OAuth 登录墙**，需在浏览器打开 |
 | Gitee Release 下载页 | https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.8.0 | 版本说明 + 手动选择全部附件（普通浏览器匿名可看） |
-| jsDelivr 备用 | https://cdn.jsdelivr.net/gh/Tony-zd/cardwallet-release@v3.8.0/apk/cardwallet-latest.apk | 备用 CDN（无登录，国内时快时慢） |
+| GitHub Pages 备用 | https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk | 备用 CDN（无登录，国内时快时慢） |
 | GitHub Release（Obtainium 源） | https://github.com/Tony-zd/cardwallet-release/releases/tag/v3.8.0 | 自动更新源，附 `cardwallet-v3.8.0.apk` |
 | GitHub Pages | https://tony-zd.github.io/cardwallet-release/ | 备用入口，页面内含全部下载通道 |
 | GitHub Raw | https://raw.githubusercontent.com/Tony-zd/cardwallet-release/main/apk/cardwallet-latest.apk | 海外直链，国内访问慢 |

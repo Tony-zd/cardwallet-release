@@ -37,6 +37,7 @@
 
 - `tests/run_all.py` **191 断言**（v3.6 快捷方式/路由两条旧断言更新为 data URI + WidgetStore/consumeRoute 链路，新增 4 条 v3.8 契约：路由修复、48dp 图标、独立预览 PNG/描述、values-night 主题 + `CONFIGURATION_CHANGED`、四键快捷条/样式令牌/负一屏属性）；`tests/now-rules.test.cjs` 259 断言；六项样式门禁全过。
 - APK：9,802,989 字节，MD5 `50dcf04999b1d9871f017a816ddedd85`；签名 `00a57aa0…79e508e`；`aapt2 dump badging` 为 `com.cardwallet.app / 107 / 3.8.0 / minSdk 23`；`aapt2 dump resources` 含 `widget_preview_wide/small/bar`、`ic_sc_scan`、`cw_bg_start` 等新增资源；APK 内 6 个前端资源与源码 MD5 一致。
+- **jsDelivr 备用链**：发布仓历史体积已超过 jsDelivr 的 50MB 包限制（`@v3.8.0` 新路径返回 403，`@main/apk/cardwallet-latest.apk` 无法刷新、仍是旧版）；`download.html` / `index.html` / `README.md` 的备用下载改走 **GitHub Pages 直链** `https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk`，`index.html` / `download.html` / `CHANGELOG.md` 三文件仍已 purge。
 - **未做**：本机无 Android 设备，长按快捷方式 / 负一屏添加 / 组件点击往目标页跳转需真机复测（路由链路已按静态契约 + Compile 校验，无真机日志）。
 
 ---
