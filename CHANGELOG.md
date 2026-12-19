@@ -4,6 +4,24 @@
 
 ---
 
+## v3.11.0 — 2026-12-19
+
+> 用户从 v3.16 四案选定 **甲「探出」**：应用图标不再是「蓝底正中放一张白卡」——白卡从一条横槽里探出上半截、一枚主色蓝圆点、深天青到群青渐变底。Android 全密度图标与 PWA `icon.svg` 同步替换。
+
+### 新图标「探出」（甲案）
+
+- **构图**：108×108 自适应画布；深天青到群青对角渐变底（#3B7CFF → #1F52D9 → #0E2E96）+ 左上 26% 柔光；横槽在 y=62，白卡（x 32..76、y 18..62、顶部圆角 11）从槽里探出，槽下 9 单位渐变阴影、槽沿 1.1 高光、卡顶 0.8 受光线、卡面 #2563EB 圆点（r 2.8）。
+- **Android**：`mipmap-{ldpi,mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}` 六个密度全部重生成——`ic_launcher.png`（圆角 21 旧版位图）、`ic_launcher_round.png`（圆形裁切）、`ic_launcher_foreground.png`（内容按 0.84 缩放居中在 66dp 安全区）、`ic_launcher_background.png`（108dp 渐变）；`mipmap-anydpi-v26` 自适应 XML 沿用；`values/ic_launcher_background` 改 #1F52D9；`drawable/ic_launcher_background.xml`、`drawable-v24/ic_launcher_foreground.xml` 同步为同源矢量。
+- **PWA**：`01-PWA应用源码/icon.svg` 换成 108 视口同源矢量（圆角 21），并同步 `assets/public/icon.svg`。
+
+### 验证与发布
+
+- `tests/run_all.py` **195 断言**（+2 条 v3.11 图标契约：PWA 矢量与 Android 同源、全密度 mipmap 齐备）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：110 / 3.11.0 / sw v3.40.0；9,807,549 字节，MD5 `edb34f9699a8688ada70ccd7b53d7b2a`，签名 `00a57aa0…79e508e`；`aapt2 dump xmltree` 确认自适应指向新 mipmap；从 APK 抽出 192 PNG 目检为「探出」；APK 内 7 个前端资源含 `icon.svg` 与源码 MD5 一致。
+- **未做**：本机无 Android 设备，桌面实际显示、主题图标、旧图标缓存刷新需真机确认（覆盖安装后若桌面缓存旧图标，重启桌面或卸载重装即可）。
+
+---
+
 ## v3.10.0 — 2026-12-19
 
 > 按选定实现设计稿 v3.11 **方案乙「双格页脚」**：把首页的胶囊按钮与详情的脚注文字链，换成首页与详情共用的整行双格页脚——一根发丝线分出上下，左右各占一半、44px 高：左「抄下」主色蓝，右「抄全部」墨色，整格可点、按下铺柔蓝；两值相同（便签 / 开票）只留一格「抄下」。
