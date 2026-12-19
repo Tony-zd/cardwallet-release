@@ -4,6 +4,34 @@
 
 ---
 
+## v3.19.0 — 2026-12-19
+
+> 三条真机反馈：① 改组件主题桌面仍不刷新（v3.18 加的 `syncWidgetSnapshot()` 没根治）；② 组件要支持设置透明度；③ App 本身要支持主题设置。
+
+### 1. 主题不刷新的真正根因：Glance 运行中的 session 不会重读快照
+
+- **根因**：`updateAll()` 对仍在运行的 Glance session 只发 `UpdateGlanceState` 事件 → 触发重组合；旧实现把 `WidgetSnapshot.load()` 放在 `provideGlance` 里、被 `provideContent { CwWideContent(snap) }` 闭包捕获，重组合时不会重新执行 `provideGlance`（`runGlance` 在 `remember` 里不会重跑）。session 存活期间（最近一次交互后约 45s，或进程内 session 未关）`currentState` 不变 → 画面保持旧主题；只有 session 关闭后 WorkManager 重启才读到新快照。
+- **修法**：`WidgetSnapshot.kt` 新增 `CW_REV_KEY = longPreferencesKey("cw_rev")`；`WidgetRenderer.updateAll` 先用 `updateAppWidgetState(app, gid) { prefs -> prefs[CW_REV_KEY] = rev }` 把新版本号写进每个组件自己的 Glance Preferences 状态，再 `updateAll`；`CwWidgetProviders.kt` 三款 `provideGlance` 改 `provideContent { CwSnapshotContent { snap -> CwXxxContent(snap) } }`——`CwSnapshotContent` 在组合内 `currentState<Preferences>()[CW_REV_KEY]` + `remember(rev) { WidgetSnapshot.load(appContext) }`。运行中 session 收到状态变更立即重组合、重新读快照。
+
+### 2. 组件透明度（30~100%，默认 100）
+
+- **设置**：设置页新增「组件不透明度」`#segOpacity`（100% / 85% / 70% / 50%），`DEFAULT_SETTINGS.widgetOpacity = 100`，`normalizeSettings` 钳制 30~100；`syncWidgetSnapshot` 带 `opacity`。
+- **原生**：`WidgetPlugin.updateSnapshot` 读 `opacity`（钳制 30~100）写 `snap.put("opacity", opacity)` + `WidgetStore.setOpacity`；`WidgetStore` 新增 `KEY_OPACITY = "widget_opacity"`、`setOpacity/getOpacity`；`WidgetSnapshot` 新增 `opacity` 字段；`CwPalette.of(context, theme, opacityPercent)`——100% 档仍用资源 ID（保留 Android 12+ 动态取色）；<100% 时背景 `context.getColor(bgRes)` 解析后按 `(pct*255+50)/100` 叠 alpha，构造 `ColorProvider(Color(argb))`（资源引用无法叠透明度），文字 / 竖条仍走资源引用；三款内容改 `CwPalette.of(LocalContext.current, snap.theme, snap.opacity)`。
+
+### 3. App 外观主题（跟随系统 / 浅色 / 深色）
+
+- **令牌**：`styles-src/tokens.css` 追加 `html[data-theme="dark"]` 全量覆盖（`color-scheme: dark`；页底 `#0f1115` / 卡片 `#171a21` / 主色 `#6e97ff` / 字 `#f2f4f7` / 线 `#262c38` / 阴影与遮罩改黑底系；`btn`/`seg`/`toast`/锁屏键盘/危险色同步），零组件规则改动；`styles.css` 已 `merge-styles.sh` 合成。
+- **逻辑**：`DEFAULT_SETTINGS.appTheme = 'system'`；`applyDisplayPrefs` 按 `resolveAppTheme()` 写 `document.documentElement.dataset.theme` + 更新 `<meta name="theme-color">`；`matchMedia('(prefers-color-scheme: dark)')` 监听系统切换（system 档自动跟随）。设置页在应用锁与字体大小之间新增「外观主题」`#segAppTheme`（跟随系统 / 浅色 / 深色）。
+
+### 验证与发布
+
+- `tests/run_all.py` **208 断言**（新增 v3.19 三条契约：主题即时刷新 / 组件透明度 / App 主题；旧断言更新：`provideContent { CwSnapshotContent {`、`ColorProvider(bgRes)`、`listOf(WidgetWide(), WidgetSmall(), WidgetBar())`、设置六行）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- 无头 Edge 实测：`appTheme=dark` 时首页与设置面板为深色（深底、浅字、蓝色主按钮、新设置行正常）。
+- APK：118 / 3.19.0 / sw v3.48.0；11,743,920 字节，MD5 `6588c89a212b100ef0716226feff73f0`，签名 `00a57aa0…79e508e`；APK 内 `assets/public/app.js` 与源码 MD5 一致、`styles.css` 含深色令牌。
+- **未做**：本机无 Android 设备，主题切换后运行中 session 立即刷新、透明度在桌面的实际观感、App 深色在真机 WebView 的最终效果需真机确认（B-23）。
+
+---
+
 ## v3.18.0 — 2026-12-19
 
 > 两条真机反馈：① 4×2 组件两行下面留了一块明显空白，且只能 4×2 / 4×4，要支持 4×3；② 在 App 设置里切换小组件主题后，桌面组件不立即跟着换。
