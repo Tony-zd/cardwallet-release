@@ -6,37 +6,122 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>随身帖 APK 下载</title>
+<title>应用下载 · 随身帖 / ReadKeep</title>
 <style>
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f5f6fa;padding:20px}
-  .card{background:#fff;border-radius:16px;padding:32px 28px;box-shadow:0 8px 32px rgba(0,0,0,.08);text-align:center;max-width:420px;width:100%}
-  h2{margin:0 0 8px;color:#1f2937}
-  p{color:#6b7280;margin:4px 0;font-size:14px}
-  .btn{display:block;margin-top:16px;padding:14px 32px;background:#4f46e5;color:#fff;border-radius:10px;text-decoration:none;font-weight:600;font-size:16px}
-  .btn:hover{background:#4338ca}
-  .btn.secondary{background:#6b7280}
-  .btn.secondary:hover{background:#4b5563}
-  .meta{margin-top:20px;padding-top:16px;border-top:1px solid #eee;font-size:12px;color:#9ca3af}
-  .tag{display:inline-block;background:#ecfdf5;color:#059669;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px}
+  :root{
+    --bg:#f4f1ea;--card:#fffdf8;--ink:#2f2a22;--muted:#7d7466;--line:#e7e0d2;
+    --cw:#4f46e5;--cw-soft:#eef2ff;--rk:#8a6a3e;--rk-soft:#f3ecdf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%,#ffffff 0%,transparent 60%),
+      radial-gradient(800px 500px at 100% 0%,#eee7d8 0%,transparent 55%),
+      var(--bg);
+    color:var(--ink);padding:36px 18px 48px;
+  }
+  .wrap{max-width:940px;margin:0 auto}
+  header{text-align:center;margin-bottom:28px}
+  header h1{font-size:30px;letter-spacing:.02em;margin:0 0 8px}
+  header p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .app{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;
+    box-shadow:0 14px 36px rgba(58,50,38,.06);display:flex;flex-direction:column
+  }
+  .head{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+  .logo{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;flex:none;
+    font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:26px;font-weight:700;color:#fff}
+  .cw .logo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+  .rk .logo{background:linear-gradient(135deg,#a8875a,#6f5633)}
+  .name{font-size:19px;font-weight:700;line-height:1.3}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .desc{font-size:13.5px;color:#5f574a;line-height:1.75;margin:0 0 16px;min-height:44px}
+  .tag{display:inline-block;background:#ecfdf5;color:#059669;font-size:11px;padding:2px 8px;
+    border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:600}
+  .tag.rk{background:var(--rk-soft);color:var(--rk)}
+  .btn{display:block;margin-top:9px;padding:12px 16px;border-radius:11px;text-decoration:none;
+    font-weight:600;font-size:14px;text-align:center;transition:transform .12s,opacity .12s}
+  .btn:active{transform:scale(.985)}
+  .cw .btn.primary{background:var(--cw);color:#fff}
+  .rk .btn.primary{background:var(--rk);color:#fff}
+  .btn.secondary{background:#f4f1ea;color:#4b4438;border:1px solid var(--line)}
+  .btn.ghost{background:transparent;color:var(--muted);font-size:12.5px;padding:8px 10px;margin-top:4px}
+  .meta{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;
+    color:var(--muted);line-height:1.75}
+  .meta code{font-size:10.5px;background:#f1ece1;padding:1px 5px;border-radius:4px;word-break:break-all}
+  .meta p{margin:2px 0}
+  .notes{max-width:940px;margin:22px auto 0;background:rgba(255,253,248,.75);border:1px solid var(--line);
+    border-radius:14px;padding:14px 18px;font-size:12px;color:var(--muted);line-height:1.8}
+  .notes b{color:var(--ink)}
+  footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:22px;line-height:1.8}
+  @media(max-width:760px){
+    body{padding:26px 14px 36px}
+    header h1{font-size:25px}
+    .grid{grid-template-columns:1fr;gap:14px}
+    .app{padding:20px}
+    .desc{min-height:0}
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h2>随身帖 CardWallet</h2>
-  <p>版本 v3.22.0 <span class="tag">最新</span></p>
-  <p>常用信息加密管理 · 一秒取用 · 现代质感 UI</p>
-  <a class="btn" href="https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.22.0/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">立即下载 APK（Gitee 官方发布）</a>
-  <a class="btn secondary" href="https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">备用下载（GitHub Pages 直链）</a>
-  <a class="btn secondary" href="cardwallet-release.apk?v=3.22.0" download="cardwallet-v3.22.0.apk">GitHub 备用下载</a>
-  <a class="btn secondary" href="https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.22.0">Gitee Release 页面（手动选择附件）</a>
-  <a class="btn secondary" href="https://cdn.jsdelivr.net/gh/Tony-zd/cardwallet-release@main/%E6%B3%95%E5%BE%8B%E6%96%87%E6%A1%A3%E5%8C%85.zip" download="法律文档包.zip">下载法律文档包（隐私政策等）</a>
-  <div class="meta">
-    <p>包名: com.cardwallet.app · 最低 Android 6.0</p>
-    <p>安装时需允许「安装未知应用」权限</p>
-    <p>优先使用「立即下载」；如浏览器提示风险或无法下载，请尝试备用链接，或打开 Gitee Release 页面手动下载</p>
-    <p>自动更新：在 Obtainium 中添加源 <code>https://github.com/Tony-zd/cardwallet-release</code>（<a href="index.html">下载页一键导入</a>）</p>
-    <p>文件校验 MD5: 4be1b97b376ebd0bd2cc7cc6521c2257</p>
+<div class="wrap">
+  <header>
+    <h1>应用下载</h1>
+    <p>自用小工具 · 直接安装 APK · 本地优先 · 不上传你的数据</p>
+  </header>
+
+  <div class="grid">
+    <section class="app cw">
+      <div class="head">
+        <div class="logo">帖</div>
+        <div>
+          <div class="name">随身帖 CardWallet</div>
+          <div class="sub">v3.22.0 <span class="tag">最新</span></div>
+        </div>
+      </div>
+      <p class="desc">常用信息加密管理 · 一秒取用 · 现代质感 UI</p>
+      <a class="btn primary" href="https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.22.0/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">立即下载 APK（Gitee 官方发布）</a>
+      <a class="btn secondary" href="https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">备用下载（GitHub Pages 直链）</a>
+      <a class="btn ghost" href="https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.22.0">Gitee Release 页面</a>
+      <div class="meta">
+        <p>包名：<code>com.cardwallet.app</code> · 最低 Android 6.0</p>
+        <p>MD5：<code>4be1b97b376ebd0bd2cc7cc6521c2257</code></p>
+        <p>自动更新：Obtainium 源 <code>https://github.com/Tony-zd/cardwallet-release</code></p>
+      </div>
+    </section>
+
+    <section class="app rk">
+      <div class="head">
+        <div class="logo">读</div>
+        <div>
+          <div class="name">ReadKeep</div>
+          <div class="sub">v1.0.7 <span class="tag rk">正式版</span></div>
+        </div>
+      </div>
+      <p class="desc">离线长文书柜 · 微信读书式满屏分页 · 高亮批注 · 本地优先</p>
+      <a class="btn primary" href="https://gitee.com/zhongda-st/readkeep/releases/download/v1.0.7/readkeep-v1.0.7.apk" download="readkeep-v1.0.7.apk">立即下载 APK（Gitee 官方发布）</a>
+      <a class="btn secondary" href="https://tony-zd.github.io/cardwallet-release/apk/readkeep-latest.apk" download="readkeep-v1.0.7.apk">备用下载（GitHub Pages 直链）</a>
+      <a class="btn ghost" href="https://gitee.com/zhongda-st/readkeep/releases/tag/v1.0.7">Gitee Release 页面</a>
+      <div class="meta">
+        <p>包名：<code>com.readkeep.app</code> · 最低 Android 6.0</p>
+        <p>MD5：<code>7c2b8e6097c2ecd4f5ca624b5a329409</code></p>
+        <p>已启用正式签名；从旧 debug 版升级需先卸载旧版</p>
+      </div>
+    </section>
   </div>
+
+  <div class="notes">
+    <b>安装提示：</b>安装时需允许「安装未知应用」权限。若浏览器提示风险或无法下载，请尝试备用链接，或打开对应 Gitee Release 页面手动下载。<br>
+    <b>版本校验：</b>下载后建议核对 MD5；正式版签名一经发布不会更换。
+  </div>
+
+  <footer>
+    ReadKeep 自研部分 MIT License · fork 自 Karakeep AGPL-3.0<br>
+    <a href="index.html" style="color:inherit">下载页首页</a>
+  </footer>
 </div>
 </body>
 </html>
