@@ -1,272 +1,127 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>随身帖 - 下载</title>
+<title>应用下载 · 随身帖 / ReadKeep</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    color: #333;
+  :root{
+    --bg:#f4f1ea;--card:#fffdf8;--ink:#2f2a22;--muted:#7d7466;--line:#e7e0d2;
+    --cw:#4f46e5;--cw-soft:#eef2ff;--rk:#8a6a3e;--rk-soft:#f3ecdf;
   }
-
-  /* ============ 容器：PC 双栏，移动单栏 ============ */
-  .container {
-    width: 100%;
-    max-width: 960px;
-    display: flex;
-    gap: 32px;
-    align-items: stretch;
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%,#ffffff 0%,transparent 60%),
+      radial-gradient(800px 500px at 100% 0%,#eee7d8 0%,transparent 55%),
+      var(--bg);
+    color:var(--ink);padding:36px 18px 48px;
   }
-
-  /* ============ 左侧：品牌介绍（仅 PC 显示） ============ */
-  .hero {
-    flex: 1;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 20px 10px;
+  .wrap{max-width:940px;margin:0 auto}
+  header{text-align:center;margin-bottom:28px}
+  header h1{font-size:30px;letter-spacing:.02em;margin:0 0 8px}
+  header p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .app{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;
+    box-shadow:0 14px 36px rgba(58,50,38,.06);display:flex;flex-direction:column
   }
-  .hero h1 {
-    font-size: 38px;
-    font-weight: 800;
-    margin-bottom: 12px;
-    line-height: 1.2;
-  }
-  .hero .hero-sub {
-    font-size: 16px;
-    opacity: 0.9;
-    margin-bottom: 28px;
-    line-height: 1.7;
-  }
-  .hero-features {
-    list-style: none;
-  }
-  .hero-features li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    font-size: 15px;
-    opacity: 0.95;
-  }
-  .hero-features li::before {
-    content: "✓";
-    width: 22px; height: 22px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  /* ============ 右侧：下载卡片 ============ */
-  .card {
-    width: 100%;
-    max-width: 420px;
-    background: #fff;
-    border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-    padding: 32px 24px;
-    text-align: center;
-  }
-  .logo {
-    width: 80px; height: 80px;
-    margin: 0 auto 16px;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    border-radius: 20px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 40px;
-  }
-  .card h2 { font-size: 22px; margin-bottom: 6px; }
-  .subtitle { color: #666; font-size: 14px; margin-bottom: 20px; }
-  .version-tag {
-    display: inline-block;
-    background: #eef2ff;
-    color: #6366f1;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 20px;
-  }
-  .btn {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    transition: transform 0.15s, box-shadow 0.15s;
-    margin-bottom: 12px;
-  }
-  .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
-  .btn-primary:active { transform: scale(0.98); }
-  .btn-secondary { background: #f3f4f6; color: #374151; }
-
-  .obtainium {
-    text-align: left;
-    margin: 16px 0 20px;
-    padding: 16px;
-    background: #eef2ff;
-    border: 1px solid #c7d2fe;
-    border-radius: 12px;
-  }
-  .obtainium h3 { font-size: 14px; color: #4338ca; margin-bottom: 8px; }
-  .obtainium p { font-size: 13px; color: #4b5563; line-height: 1.7; margin: 6px 0; }
-  .obtainium .badge-link { display: inline-block; margin: 10px 0 6px; }
-  .obtainium .badge-link img { width: 161px; height: auto; display: block; }
-  .obtainium code {
-    font-size: 12px; background: #fff; padding: 2px 6px; border-radius: 6px;
-    color: #3730a3; word-break: break-all;
-  }
-
-  .features {
-    text-align: left;
-    margin: 20px 0;
-    padding: 16px;
-    background: #f9fafb;
-    border-radius: 12px;
-  }
-  .features h3 { font-size: 14px; color: #6b7280; margin-bottom: 10px; }
-  .features ul { list-style: none; }
-  .features li {
-    font-size: 14px; color: #374151; padding: 4px 0; padding-left: 20px; position: relative;
-  }
-  .features li::before { content: "✓"; position: absolute; left: 0; color: #10b981; font-weight: bold; }
-
-  .security {
-    text-align: left;
-    margin: 0 0 16px;
-    padding: 14px 16px;
-    background: #ecfdf5;
-    border-left: 4px solid #10b981;
-    border-radius: 8px;
-  }
-  .security h3 { font-size: 14px; color: #047857; margin-bottom: 8px; }
-  .security ul { list-style: none; }
-  .security li {
-    font-size: 13px; color: #065f46; padding: 3px 0; padding-left: 20px; position: relative;
-    line-height: 1.5;
-  }
-  .security li::before { content: "🛡️"; position: absolute; left: 0; font-size: 11px; top: 5px; }
-  .security li b { color: #047857; }
-
-  .notice {
-    background: #fef3c7;
-    border-left: 4px solid #f59e0b;
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: #92400e;
-    text-align: left;
-    margin-bottom: 16px;
-    line-height: 1.6;
-  }
-
-  .footer { margin-top: 16px; font-size: 12px; color: #9ca3af; }
-  .footer a { color: #6366f1; text-decoration: none; }
-
-  /* ============ 移动端：单栏布局 ============ */
-  @media (max-width: 768px) {
-    body { padding: 16px; }
-    .container {
-      flex-direction: column;
-      gap: 0;
-    }
-    .hero { display: none; }
-    .card {
-      max-width: 100%;
-      padding: 28px 20px;
-    }
+  .head{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+  .logo{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;flex:none;
+    font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:26px;font-weight:700;color:#fff}
+  .cw .logo{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+  .rk .logo{background:linear-gradient(135deg,#a8875a,#6f5633)}
+  .name{font-size:19px;font-weight:700;line-height:1.3}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .desc{font-size:13.5px;color:#5f574a;line-height:1.75;margin:0 0 16px;min-height:44px}
+  .tag{display:inline-block;background:#ecfdf5;color:#059669;font-size:11px;padding:2px 8px;
+    border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:600}
+  .tag.rk{background:var(--rk-soft);color:var(--rk)}
+  .btn{display:block;margin-top:9px;padding:12px 16px;border-radius:11px;text-decoration:none;
+    font-weight:600;font-size:14px;text-align:center;transition:transform .12s,opacity .12s}
+  .btn:active{transform:scale(.985)}
+  .cw .btn.primary{background:var(--cw);color:#fff}
+  .rk .btn.primary{background:var(--rk);color:#fff}
+  .btn.secondary{background:#f4f1ea;color:#4b4438;border:1px solid var(--line)}
+  .btn.ghost{background:transparent;color:var(--muted);font-size:12.5px;padding:8px 10px;margin-top:4px}
+  .meta{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;
+    color:var(--muted);line-height:1.75}
+  .meta code{font-size:10.5px;background:#f1ece1;padding:1px 5px;border-radius:4px;word-break:break-all}
+  .meta p{margin:2px 0}
+  .notes{max-width:940px;margin:22px auto 0;background:rgba(255,253,248,.75);border:1px solid var(--line);
+    border-radius:14px;padding:14px 18px;font-size:12px;color:var(--muted);line-height:1.8}
+  .notes b{color:var(--ink)}
+  footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:22px;line-height:1.8}
+  @media(max-width:760px){
+    body{padding:26px 14px 36px}
+    header h1{font-size:25px}
+    .grid{grid-template-columns:1fr;gap:14px}
+    .app{padding:20px}
+    .desc{min-height:0}
   }
 </style>
 </head>
 <body>
-<div class="container">
-  <!-- 左侧品牌区（仅 PC 显示） -->
-  <div class="hero">
-    <h1>随身帖</h1>
-    <p class="hero-sub">一张卡片管理所有卡。银行卡号一键复制、证件照高清保存打印，需要时秒级调取，告别翻找相册和聊天记录。</p>
-    <ul class="hero-features">
-      <li>数据仅存手机本地，AES 加密，不上传服务器</li>
-      <li>银行卡号一键复制，转账不再手输</li>
-      <li>证件照高清保存，随时打印复印</li>
-      <li>拍照 OCR 识别，自动录入卡片信息</li>
-      <li>多种卡片分类，查找一目了然</li>
-      <li>到期提醒，续费换证不遗漏</li>
-      <li>PDF 导出，备份存档更方便</li>
-    </ul>
+<div class="wrap">
+  <header>
+    <h1>应用下载</h1>
+    <p>自用小工具 · 直接安装 APK · 本地优先 · 不上传你的数据</p>
+  </header>
+
+  <div class="grid">
+    <section class="app cw">
+      <div class="head">
+        <div class="logo">帖</div>
+        <div>
+          <div class="name">随身帖 CardWallet</div>
+          <div class="sub">v3.22.0 <span class="tag">最新</span></div>
+        </div>
+      </div>
+      <p class="desc">常用信息加密管理 · 一秒取用 · 现代质感 UI</p>
+      <a class="btn primary" href="https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.22.0/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">立即下载 APK（Gitee 官方发布）</a>
+      <a class="btn secondary" href="https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk" download="cardwallet-v3.22.0.apk">备用下载（GitHub Pages 直链）</a>
+      <a class="btn ghost" href="https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.22.0">Gitee Release 页面</a>
+      <div class="meta">
+        <p>包名：<code>com.cardwallet.app</code> · 最低 Android 6.0</p>
+        <p>MD5：<code>4be1b97b376ebd0bd2cc7cc6521c2257</code></p>
+        <p>自动更新：Obtainium 源 <code>https://github.com/Tony-zd/cardwallet-release</code></p>
+      </div>
+    </section>
+
+    <section class="app rk">
+      <div class="head">
+        <div class="logo">读</div>
+        <div>
+          <div class="name">ReadKeep</div>
+          <div class="sub">v1.0.7 <span class="tag rk">正式版</span></div>
+        </div>
+      </div>
+      <p class="desc">离线长文书柜 · 微信读书式满屏分页 · 高亮批注 · 本地优先</p>
+      <a class="btn primary" href="https://gitee.com/zhongda-st/readkeep/releases/download/v1.0.7/readkeep-v1.0.7.apk" download="readkeep-v1.0.7.apk">立即下载 APK（Gitee 官方发布）</a>
+      <a class="btn secondary" href="https://tony-zd.github.io/cardwallet-release/apk/readkeep-latest.apk" download="readkeep-v1.0.7.apk">备用下载（GitHub Pages 直链）</a>
+      <a class="btn ghost" href="https://gitee.com/zhongda-st/readkeep/releases/tag/v1.0.7">Gitee Release 页面</a>
+      <div class="meta">
+        <p>包名：<code>com.readkeep.app</code> · 最低 Android 6.0</p>
+        <p>MD5：<code>7c2b8e6097c2ecd4f5ca624b5a329409</code></p>
+        <p>已启用正式签名；从旧 debug 版升级需先卸载旧版</p>
+      </div>
+    </section>
   </div>
 
-  <!-- 右侧下载卡片 -->
-  <div class="card">
-    <div class="logo">💳</div>
-    <h2>随身帖</h2>
-    <p class="subtitle">数据仅存本机 · 加密保护 · 一秒取用</p>
-    <div class="version-tag" id="versionTag">v3.22.0 · 最新版</div>
-
-    <a class="btn btn-primary" id="downloadPrimary" href="https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.22.0/cardwallet-latest.apk">⬇️ 下载 APK（v3.22.0 · Gitee 官方）</a>
-    <a class="btn btn-secondary" id="downloadBackup" href="https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk">🪞 备用下载（jsDelivr 加速）</a>
-
-    <div class="obtainium">
-      <h3>🔄 自动更新（推荐）</h3>
-      <p>安装 <b>Obtainium</b> 并订阅本仓库的 GitHub Release，新版本会自动提醒并一键升级，无需每次重新下载。</p>
-      <a class="badge-link" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.cardwallet.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FTony-zd%2Fcardwallet-release%22%2C%22author%22%3A%22Tony-zd%22%2C%22name%22%3A%22%E4%BF%A1%E6%81%AF%E5%8D%A1%E5%8C%85%22%7D"><img src="obtainium-badge.png" alt="Get it on Obtainium" width="161" /></a>
-      <p>或在 Obtainium 中手动「添加应用」，粘贴源地址：<br><code>https://github.com/Tony-zd/cardwallet-release</code></p>
-    </div>
-
-    <div class="features">
-      <h3>主要功能</h3>
-      <ul>
-        <li>🔒 数据仅存手机本地，加密保存，<b>不上传服务器</b></li>
-        <li>常用信息一键取用（整段复制）</li>
-        <li>⚡「取用」模式：按复制次数排序，卡片上下分层一眼看全，复制次数上卡，手机号脱敏展示</li>
-        <li>地址/联系人/账号/车辆同样一键复制</li>
-        <li>银行卡号一键复制</li>
-        <li>证件照高清保存打印 · 图片加水印（免费）</li>
-        <li>拍照 OCR 自动录入</li>
-        <li>多信息分类管理</li>
-        <li>到期提醒，及时换证</li>
-      </ul>
-    </div>
-
-    <div class="security">
-      <h3>🛡️ 数据安全 · 仅存本机</h3>
-      <ul>
-        <li><b>不上传服务器：</b>无账号系统，卡片数据只保存在你的手机里，开发者也无法看到</li>
-        <li><b>AES-GCM 加密存储：</b>密钥由 Android Keystore（系统安全模块）生成保护，不可导出</li>
-        <li><b>应用密码锁：</b>独立密码锁，连续输错自动锁定，防他人翻看</li>
-        <li><b>加密备份：</b>备份文件加密保存，默认剔除敏感字段，泄露也无法读取</li>
-      </ul>
-    </div>
-
-    <div class="notice">
-      ⚠️ <b>安装说明：</b><br>
-      1. 下载 APK 文件后点击安装<br>
-      2. 如提示「未知来源」，请允许安装<br>
-      3. 首次使用请阅读并同意隐私政策
-    </div>
-
-    <div class="footer">
-      问题反馈：<a href="mailto:sunt.flow@gmail.com">sunt.flow@gmail.com</a>
-    </div>
+  <div class="notes">
+    <b>安装提示：</b>安装时需允许「安装未知应用」权限。若浏览器提示风险或无法下载，请尝试备用链接，或打开对应 Gitee Release 页面手动下载。<br>
+    <b>版本校验：</b>下载后建议核对 MD5；正式版签名一经发布不会更换。
   </div>
+
+  <footer>
+    ReadKeep 自研部分 MIT License · fork 自 Karakeep AGPL-3.0<br>
+    <a href="index.html" style="color:inherit">下载页首页</a>
+  </footer>
 </div>
-
 </body>
 </html>
