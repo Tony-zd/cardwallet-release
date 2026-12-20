@@ -1,19 +1,31 @@
-# CardWallet 随身帖 · 公开下载仓库
+# 应用下载仓库 · 随身帖 CardWallet / ReadKeep
 
-> 本仓库专门用于存放 CardWallet 随身帖的发布产物，与代码仓库分离。
-> 代码仓库为私有，不对外开放。
+> 本仓库用于存放自用 Android 应用的发布产物，与代码仓库分离。
+> 现有应用：**随身帖 CardWallet**、**ReadKeep**。
 
 ## 下载
 
-- **最新版本**：[v3.22.0](apk/cardwallet-latest.apk)
+- **随身帖 CardWallet 最新版**：[v3.22.0](apk/cardwallet-latest.apk)
+- **ReadKeep 最新版**：[v1.0.7](apk/readkeep-latest.apk)
 - **历史版本**：见 [apk/](apk/) 目录
+- **统一下载页**：[download.html](download.html) / [index.html](index.html)
+
+### ReadKeep
+
+- 离线长文书柜 Android 客户端，正式签名 v1.0.7（versionCode 8，包名 `com.readkeep.app`）
+- 主下载：<https://gitee.com/zhongda-st/readkeep/releases/download/v1.0.7/readkeep-v1.0.7.apk>
+- 备用直链：<https://tony-zd.github.io/cardwallet-release/apk/readkeep-latest.apk>
+- 校验 MD5：`7c2b8e6097c2ecd4f5ca624b5a329409`
+- 源码：<https://gitee.com/zhongda-st/readkeep>（自研部分 MIT，上游 Karakeep AGPL-3.0）
 
 ## 文件结构
 
 | 文件/目录 | 说明 |
 |---|---|
-| `apk/cardwallet-latest.apk` | 最新版 APK（始终是最新） |
-| `apk/cardwallet-vX.Y.Z.apk` | 历史归档 APK |
+| `apk/cardwallet-latest.apk` | CardWallet 最新版 APK（始终是最新） |
+| `apk/cardwallet-vX.Y.Z.apk` | CardWallet 历史归档 APK |
+| `apk/readkeep-latest.apk` | ReadKeep 最新版 APK |
+| `apk/readkeep-vX.Y.Z.apk` | ReadKeep 历史归档 APK |
 | `CHANGELOG.md` | 版本更新日志（App 内检查更新会读取此文件） |
 | `index.html` | 下载引导页（部署到 Gitee Pages / GitHub Pages） |
 | `obtainium-badge.png` | Obtainium 徽章（自托管，供下载页一键导入使用） |
