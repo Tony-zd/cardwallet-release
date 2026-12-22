@@ -4,6 +4,31 @@
 
 ---
 
+## v3.23.0 — 2026-12-22
+
+> 修复「App 设为深色后每次打开都先闪一下浅色」。根因是主题要等 JS 异步链路（读卡片 → 读设置 → 解密 → applyDisplayPrefs）跑完才写 html[data-theme]，首帧仍是浅色 CSS；原生的启动页与 WebView 底色也都不跟主题。
+
+### 修复
+
+- **首帧同步应用主题**：`index.html` `<head>` 新增同步引导脚本（早于 CSS 与 `app.js`），读取明文外观缓存 `cardwallet.appearance.v1`（仅 `{t:'light'|'dark'}`，不含任何卡片或设置信息）立即写 `html[data-theme]`、根背景色、`color-scheme` 与 `meta theme-color`；缓存缺失时退回 `prefers-color-scheme`。
+- **写入缓存**：`app.js` 新增 `persistAppearance(theme)`，在 `applyDisplayPrefs()` 每次解析出主题后落盘（值未变不写），并调用原生 `Theme.setResolvedTheme`；`applyDisplayPrefs` 同时把根背景色 / `color-scheme` 同步到 `<html>`，运行中切换不留旧底色。
+- **原生首帧底色**：新增 `ThemePlugin`（`setResolvedTheme / getResolvedTheme`，存 `cw_theme` prefs，只有 light/dark 一个字符串）；`MainActivity.onCreate` 在 `super.onCreate` 之后立刻 `applyThemeBackground(ThemePlugin.resolvedDark(this))`——窗口背景、WebView 背景与最近任务标题栏统一取上次解析出的深浅，未记录时跟随系统 `uiMode`；运行中切换由插件回调同步。
+- **启动页底色**：`colors.xml` 新增 `splash_bg`（浅 `#F2F5FA` / `values-night` 深 `#0F1115`）；新增 `values-v31/styles.xml` 给 Android 12+ 系统 SplashScreen 设 `android:windowSplashScreenBackground`；`capacitor.config.json` 遗留的 `#4f46e5` 启动底改为 `#f2f5fa`（三份副本同改）。
+- **遗留色修正**：最近任务标题栏不再固定品牌紫 `0xFF4F46E5`，跟随主题深浅。
+
+### 已知限制
+
+- 系统浅色 + App 手动强制深色时，Android 12+ 的系统启动页（SplashScreen）由系统在 Activity 创建前绘制，无法运行时改色，仍会显示系统浅色底一瞬；WebView 内已无白闪。系统深色、或「外观主题=跟随系统」时全程无浅色帧。
+
+### 验证与发布
+
+- `tests/run_all.py` **213 断言**（新增 v3.23 两条：插件注册 ThemePlugin、闪屏修复契约；插件数 11 → 12）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：122 / 3.23.0 / sw v3.52.0；11,754,289 字节，MD5 `992cf4450b584f1633b699678f4c42ae`，签名 `00a57aa0…79e508e`（`assets/public` 五个文件与源码 MD5 一致）。
+- **待办**：真机验证深色冷启动无浅色帧（系统深色 / 强制深色 / 跟随系统三种组合）。
+
+
+---
+
 ## v3.22.0 — 2026-12-19
 
 > 安全加固一整轮（方案 B：百度 OCR 走 CloudBase 中转，客户端不再带密钥）+ 8 项加固 + 一轮代码评审与修复。
