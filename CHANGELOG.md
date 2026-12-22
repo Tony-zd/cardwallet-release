@@ -4,6 +4,36 @@
 
 ---
 
+## v3.24.0 — 2026-12-22
+
+> 桌面小组件新增多主题：设置页「卡片样式」可选 **墨条 / 玻璃 / 纸白 / 夜墨**，默认仍是墨条（老桌面不变样）；墨条标签/脚注顺带加深到 4.5:1。设计稿与对比度实测见 `docs/design/v3.24-小组件多主题四案.html`（按 ui-ux-pro-max 复核：Glassmorphism / 对比度 / 48dp 触控 / 8dp 节奏）。
+
+### 1. 四套组件样式
+
+- **甲 · 墨条（默认，不变）**：骨架不动（无描边、2×16 主色竖条、宋体主值、13dp 圆角）；只把标签与脚注加深——浅色 `cw_ink2 #8A867E→#6E6A63`（5.15:1）、`cw_ink3 #A6A49E→#6B6862`（5.32:1）；深色 `cw_d_ink2 #7E7C76→#B0ADA5`（7.92:1）、`cw_d_ink3 #5E5D59→#A19E97`（6.64:1）。
+- **乙 · 玻璃**：22dp 圆角 + 1dp 白 22% 描边 + 42% 墨遮罩（`cw_g_scrim #12141A`）+ 白字。遮罩强度随 `widgetOpacity` 缩放。**真背景模糊做不到**（第三方 AppWidget 拿不到壁纸、RemoteViews 不支持 backdrop blur），玻璃是叠层模拟；亮壁纸下白字对比不足，设置页文案与 toast 已提示改选纸白/夜墨。
+- **丙 · 纸白**：20dp 圆角 + 白底 `#FFFFFF` + 1dp 墨 7% 描边 + `#16181D` 主值 / `#5F6672` 标签 / `#6E7480` 脚注（5.78:1 / 4.69:1）。
+- **丁 · 夜墨**：20dp 圆角 + 86% `#111318` 底 + 1dp 白 10% 描边 + `#F5F2EA` 主值 / `#B7B2A6` 标签 / `#9A958A` 脚注 / `#6E97FF` 竖条（8.79:1 / 6.23:1）。
+- **明暗维度**：`widgetTheme`（跟随系统 / 浅色 / 深色）只影响墨条；玻璃 / 纸白 / 夜墨自带明暗。
+
+### 2. 实现
+
+- `app.js`：`DEFAULT_SETTINGS.widgetStyle='ink'`、`normalizeSettings` 白名单、设置页新增「卡片样式」行 `#segStyle`（墨条/玻璃/纸白/夜墨，点选即 `syncWidgetSnapshot()`）、快照 JSON 加 `style`。
+- `WidgetStore.java`：新增 `KEY_STYLE="widget_style"` + `setStyle / getStyle`（白名单，默认 ink）。
+- `WidgetPlugin.java`：`updateSnapshot` 读 `style` 并落库 + 写进快照。
+- `WidgetSnapshot.kt`：`WidgetSnapshot.style` 字段；`CwPalette` 新增 `border / radiusDp`，`of(context, theme, opacity, style)` 返回四套色板（运行时按 `widgetOpacity` 叠加 alpha）。
+- `CwWidgetViews.kt`：新增 `cwFill(fill, radiusDp)`、`CwCard`（Column 外壳）、`CwBarCard`（Row 外壳）——墨条无描边走原路径；其余样式「外层填描边色 + 1dp padding + 内层填底色」实现 1dp 描边（Glance 1.2 无边框修饰符、`background` 无 Brush，已用 javap 核实）；`cornerRadius(Dp)` 仅 Android 12+，低版本仍用 `cw_shape_round` 13dp 兜底。
+- `res/values/colors.xml`：新增 `cw_p_* / cw_n_* / cw_g_scrim` 令牌；墨条 4 个 ink2/ink3 加深。
+
+### 验证与发布
+
+- `tests/run_all.py` **214 断言**（新增 v3.24 一条；更新 2 条旧断言：设置行 七→八行、`CwPalette.of` 多 `snap.style` 参数）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：123 / 3.24.0 / sw v3.53.0；11,771,615 字节，MD5 `5e88f54ba7b4516eb5cbf73d6fb4fd8a`，签名 `00a57aa0…79e508e`（`assets/public` 五个文件与源码 MD5 一致）。
+- **待办**：真机确认四套样式在 4×2 / 2×2 / 4×1 与拉伸后渲染正常，玻璃在深色与亮色壁纸上的实际观感（B-23）。
+
+
+---
+
 ## v3.23.0 — 2026-12-22
 
 > 修复「App 设为深色后每次打开都先闪一下浅色」。根因是主题要等 JS 异步链路（读卡片 → 读设置 → 解密 → applyDisplayPrefs）跑完才写 html[data-theme]，首帧仍是浅色 CSS；原生的启动页与 WebView 底色也都不跟主题。
