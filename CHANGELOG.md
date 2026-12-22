@@ -4,6 +4,31 @@
 
 ---
 
+## v3.25.0 — 2026-12-22
+
+> 真机上玻璃样式与参考图差距明显（壁纸清晰透出、一圈硬白描边、白字压在花纹上）：v3.24 只是「半透明 + 描边」的平面玻璃。本版改为**自绘毛玻璃底图**——用壁纸主色在应用进程合成一张模糊雾面背景，去掉描边，亮度按白字对比度自适应。
+
+### 1. 毛玻璃底图（`GlassBackdrop.kt`，新增）
+
+- 取色：`WallpaperManager.getWallpaperColors(FLAG_SYSTEM)`（API 26+，免权限）拿壁纸主色 / 次色 / 第三色；取不到时退回 `sys_accent / cw_g_scrim / cw_blue`。
+- 合成：小画布铺底 + 三团径向柔光（颜色即壁纸配色，天然模糊观感）→ 采样平均亮度 → 反推墨色遮罩把合成亮度压到目标（不透明度 100% → `0.16`，白字约 5:1；亮壁纸也成立）→ 叠顶部白色高光（上亮下淡）→ `DST_IN` 按圆角裁四角（位图自带圆角，Android 11 及以下同样圆角）。
+- 体积与缓存：上限 `384×224` ARGB_8888（约 344KB，避开 RemoteViews 传输上限）；按「壁纸配色 + 尺寸 + 圆角 + 不透明度」做 key 写 `cacheDir/cw_glass_bg.png`，壁纸换了 key 变即重绘。
+- **仍是自绘，不是真模糊**：第三方 AppWidget 拿不到壁纸位图、也不能对壁纸 blur；但效果从「清晰透出」变成「磨砂透色」，观感与参考图一致方向。
+
+### 2. 视图与色板
+
+- `CwWidgetViews.kt`：`CwCard / CwBarCard` 增加 `glass: ImageProvider?` 参数，玻璃用 `background(glass, ContentScale.FillBounds)` 铺满底图；新增 `glassFor(ctx, snap, wDp, hDp, palette)`；2×2 与 4×1 各按自身尺寸出图。
+- `WidgetSnapshot.kt` `CwPalette`：玻璃 `border = null`（去描边）、`radiusDp = 24`、白字层级 `#FFFFFF / 80% / 72%`→`#FFFFFF / 90% / 80%`；底色 `cw_g_scrim 62%` 仅作底图生成失败时的兜底。
+
+### 验证与发布
+
+- `tests/run_all.py` **215 断言**（新增 v3.25 一条；v3.24 断言里玻璃圆角 22→24）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：124 / 3.25.0 / sw v3.54.0；11,771,615 字节，MD5 `77ed6bd402a943cd33d890ae1c2acabb`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **待办**：真机确认玻璃在彩色壁纸 / 亮壁纸上的观感与可读性（B-23）；壁纸更换后需等下次 App 打开或组件配置变化才重绘底图（无系统级壁纸变更广播可用）。
+
+
+---
+
 ## v3.24.0 — 2026-12-22
 
 > 桌面小组件新增多主题：设置页「卡片样式」可选 **墨条 / 玻璃 / 纸白 / 夜墨**，默认仍是墨条（老桌面不变样）；墨条标签/脚注顺带加深到 4.5:1。设计稿与对比度实测见 `docs/design/v3.24-小组件多主题四案.html`（按 ui-ux-pro-max 复核：Glassmorphism / 对比度 / 48dp 触控 / 8dp 节奏）。
