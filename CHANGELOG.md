@@ -4,6 +4,55 @@
 
 ---
 
+## v3.35.0 — 2026-12-25
+
+> 按《推广可行性与安全评估》**P0 八项**完成安全合规加固：密钥与 token 治理、法律文档对齐现状 + App 内入口、权限裁剪、Web 服务加固、6 位应用锁与自动锁、检查更新与自校验。断言 234 / 259。
+
+### 1. 密钥与 token 治理（P0-1 / P0-2）
+
+- `03-Android原生工程/cardwallet-release.keystore`、`keystore.properties`、`web/local-server/.token` **移出 Git 跟踪**并写入 `.gitignore`（本地文件保留）；`app/build.gradle` 签名凭据改为「环境变量 `CW_KEYSTORE_FILE / CW_STORE_PASSWORD / CW_KEY_ALIAS / CW_KEY_PASSWORD` 优先，其次本地 `keystore.properties`」。
+- `README.md` 删除开发者面板密码与激活码算法，改为「全功能免费 / 旧激活码脚本仅作历史保留」。
+- `web/local-server/server.js` 启动日志不再打印完整 token（token 见 `local-server/.token`，`start-web.bat` 自动拼 `?token=`）；部署目录旧 token 已轮换（旧 token 返回 401，新 token 生效）。
+- **历史泄露处置决定**：主仓私有且不对外分发源码包，不重写 Git 历史（重写会改所有 commit hash，破坏双仓 / Release / 发布仓关联）；开源前必须 `git filter-repo` 清理历史或更换 keystore（详见 `docs/经验与坑.md` §7.45）。
+
+### 2. 法律文档与 App 内入口（P0-3）
+
+- `06-在线法律文档/` 隐私政策 / 用户协议 / SDK 清单 / 索引全部重写对齐现状：坚果云端到端加密备份（ENC2 210000、口令只在内存、只传密文）、CloudBase 中转百度 OCR（不保存图片与结果、匿名限流 30/设备/天 + 800/天）、全功能免费无激活码、权限清单（INTERNET / VIBRATE / WRITE_EXTERNAL_STORAGE 仅 Android 9 及以下）、日期 2026-12-25；删除已不存在的 jsPDF / Scanic / 试用激活 / 付款邮箱等描述。
+- 三份文档复制到 `01-PWA应用源码/legal/`（随 APK 打包，离线可用）。
+- 设置页新增「关于」组：版本号、检查更新、法律与隐私（chooser → `#legalMask` iframe 加载 `legal/*.html`），返回键可关。
+
+### 3. 权限裁剪（P0-4）
+
+- Manifest 删除提醒功能残留的 `RECEIVE_BOOT_COMPLETED` / `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM` 与 `ReminderReceiver` / `BootReceiver`；保留 `INTERNET`、`VIBRATE`、`WRITE_EXTERNAL_STORAGE(maxSdkVersion=28)`（Android 9 及以下导出备份 / 保存图片确实需要）。
+- 用 `tools:node="remove"` 移除依赖库合并带入的 `CAMERA` / `READ_EXTERNAL_STORAGE`（SmartCropper）与 `RECEIVE_BOOT_COMPLETED`（WorkManager）；最终 APK 仅剩上述 3 项 + WorkManager 运行所需的 `WAKE_LOCK / ACCESS_NETWORK_STATE / FOREGROUND_SERVICE`（隐私政策已写明）。
+- 删除 `LocalNotificationsPlugin.java` / `ReminderReceiver.java` / `BootReceiver.java` 及 MainActivity 注册与通知 intent 处理（自定义插件 12 → 11）。
+
+### 4. Web 本地服务加固（P0-5）
+
+- Host / Origin 仅放行 loopback（伪造 Host / 跨站 Origin → 403，防 DNS rebinding）；CORS 只回显本机 Origin（不再 `*`），`Access-Control-Allow-Headers` 加 `If-Match`。
+- `PUT /store` 写入前滚动备份 `cardwallet-backup.enc.bak.1..5`（保留最近 5 份）；错误响应泛化为 `write failed` 不泄露本机路径；`/backup` 读流补 error 处理。
+- `web/README.md` 安全边界同步；`local-server/selftest.js` 18 项（伪造 Host/Origin、CORS 回显、.bak 轮转、仅留 5 份）；Web e2e 120/120 回归通过。
+
+### 5. 应用锁与口令强度（P0-6）
+
+- 新设应用锁密码改为 **6 位**（`PIN_LEN_DEFAULT = 6`）；旧 4 位用户保持 4 位可解锁（`lockPinLen / currentPinLen / ensurePinDots` 动态圆点），设置页提示旧 4 位建议关闭后重设。
+- 新增「离开后自动上锁」：立即 / 1 分钟 / 5 分钟（`lockAutoTimeout`，默认立即保持原行为）；`visibilitychange` + 原生 `onPause / onResume` 钩子（`__cwOnAppBackground / __cwOnAppForeground`）保证后台也可靠触发。
+- 新建备份口令（加密导出 / 坚果云备份）至少 10 位并提示用短语；解密 / 恢复旧备份仍兼容 6 位。**生物识别未做**（待补）。
+
+### 6. 检查更新与自校验（P0-7）
+
+- `HttpNativePlugin` 白名单加 `gitee.com`；设置「关于 → 检查更新」读 Gitee 公开 Release API（`releases/latest`）比较版本 → 有新版本弹「发现新版本 vX」+「去下载新版本」（外部浏览器打开 APK 直链 / Release 页）；无原生环境走 `fetch`。
+- 下载页增加完整 **SHA-256** 与**签名证书 SHA-256 指纹**，安装提示补充 `apksigner verify --print-certs` 自验方法。
+
+### 7. 验证
+
+- 浏览器冒烟（Edge headless + CDP，`.scratch/pwa-v335-smoke.cjs`，**26/26**）：设置关于组 / 法律 iframe / 6 位 PIN 设置 + 冷启动解锁 / 自动锁超时 / 口令 ≥10 位 / 检查更新（mock 新版本与已是最新）/ 零异常。
+- Web 端 e2e **120/120**；`local-server/selftest.js` **18/18**；`viewer.selftest.js` **8/8**；`tests/run_all.py` **234** / `now-rules` **259** / 六项样式门禁。
+- APK：**134 / 3.35.0 / sw v3.64.0**；11,774,515 字节，MD5 `86d787ffcaa7014cdd41e48938bf94b8`，SHA-256 `55677aca3d14d4de5a2cce19fd7266c54cd7bb6b78e543d69c0feb3aa394633e`，签名 `00a57aa0…79e508e`（`assets/public` 含 `legal/` 与源码 MD5 一致）。
+- **未做 / 未测**：生物识别解锁；P0-8 真实数据回归演练（真实备份口令、坚果云实网、真机）需人工；Web 二期（OCR / 照片 / 批量 / PIN / 离线）；Git 历史重写（见 §1 决定）。
+
+---
+
 ## v3.34.0 — 2026-12-25
 
 > 对 Web 端做一轮真实浏览器 UI 自动化测试（Edge headless + CDP，120 项检查全过），修复测出的 20 个问题（含 1 个数据丢失级）。
