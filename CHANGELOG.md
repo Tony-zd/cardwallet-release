@@ -4,6 +4,38 @@
 
 ---
 
+## v3.28.0 — 2026-12-25
+
+> Web 端（PC 只读查看器）按已确认的 v3.27 设计稿实现：四入口（本地伴生服务自动 / 目录授权自动 / 手动选文件 / 坚果云代理）+ 自动刷新 + 两代 ENC2 兼容。只改 `web/`，App 数据格式与 PWA 未动。
+
+### 1. 自动读取（A + B）
+
+- **A 本地伴生服务**（新增 `web/local-server/server.js`，Node 单文件零依赖）：只监听 `127.0.0.1`，启动打印地址与 16 字节随机 token；`GET /meta`（mtime/size/etag）与 `GET /backup`（密文原样，支持 `If-None-Match` → 304）；所有请求校验 `X-CW-Token`；`fs.watch` 目录变化打日志，`/meta` 每次实时 `stat`。用法：`node web/local-server/server.js --dir "…\Nutstore\我的坚果云\CardWallet"`（也支持 `CW_DIR/CW_FILE/CW_PORT/CW_TOKEN`）。
+- **B 目录授权**：`showOpenFilePicker` / `showDirectoryPicker` 取 handle 存 IndexedDB（`cwweb`），定时比对 `lastModified:size`，变了才 `file.text()`；重启后 `queryPermission` 非 granted 时提示「恢复权限」；不支持该 API 的浏览器自动禁用并提示改用 A / 手动。
+- **轮询**：`POLL_MS = 2500`；页面隐藏暂停；A 先 `/meta` 再条件拉 `/backup`；顶部状态条「监听中 · 上次检查 hh:mm:ss」，文件更新时横幅「备份已更新（时间），已重新载入 N 张卡片」；可暂停 / 继续。
+
+### 2. 解密与安全边界
+
+- `decryptENC2`：`ENC2:` = base64(盐 16 + IV 12 + AES-GCM 密文)，**先 210000 次再 100000 次**（v3.22 之后与 v2.3.x 旧备份都能开）；明文 JSON 备份允许查看。
+- **口令只留内存**（不写 localStorage / 不进 URL）；坚果云代理凭证与账号仅 `sessionStorage`；仅代理配置（地址 / 密钥 / 目录 / 文件名）可按勾选写 localStorage；退出按钮清 `sessionStorage` 与内存数据。
+- 纯只读：无编辑 / 删除入口；卡片「抄下」只抄主值（`raw`），不提供含密码的「抄全部」；「抄下全部」为当前筛选结果的 `标签：主值` 逐行文本。
+- 深色主题：`html[data-theme]` + 手动切换 + `localStorage['cwweb.theme']`，默认跟随 `prefers-color-scheme`；`prefers-reduced-motion` 关过渡。
+
+### 3. UI（档案馆风格重写）
+
+- `web/index.html`：四 tab 连接页（A 服务地址+token+口令 / B 选文件或目录 / C 手动文件 / D 坚果云代理+高级设置）+ 主视图（状态条、更新横幅、搜索、抄下全部、分类 chips、卡片网格、空态）+ 图片灯箱 + toast。
+- `web/styles.css`：浅色档案馆（纸底 / 衬线 / 金棕主色）+ 深色（`data-theme="dark"`）；卡片网格 `auto-fill minmax(260px,1fr)`；≤640px 单列。
+
+### 验证与发布
+
+- `tests/run_all.py` **221 断言**（新增：`web/local-server/server.js` 语法、两个自检脚本、v3.28 契约）；`tests/now-rules.test.cjs` 259；六项样式门禁全过（`web/` 不参与样式门禁）。
+- 自检：`node web/local-server/selftest.js` 5/5（无 token 401 / meta etag / backup 内容 / ETag 304 / 404）；`node web/viewer.selftest.js` 4/4（ENC2 210000 可解 / 100000 可解 / 错口令抛错 / 卡号分组）。
+- APK：127 / 3.28.0 / sw v3.57.0；11,775,293 字节，MD5 `0c64407b27e42b30a85d83ac4b54b037`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **未做**：真机 / 真实浏览器点测 A 服务联调与 B 目录授权（依赖 Chrome/Edge 桌面）；坚果云代理入口沿用旧协议（若 `webdav-proxy` 已下线则显示错误提示，不影响 A/B/手动）。
+
+
+---
+
 ## v3.27.0 — 2026-12-25
 
 > 三件事：① 桌面组件玻璃样式「发黑、不像玻璃」的修复；② 设置页从八行乱排改为四组（安全 / 外观 / 桌面组件 / 数据），组件相关三项合并；③ 坚果云备份重新接上（v3.0 重写时移除的能力，先补 App 端，Web 查看器按方案确认后再开发）。
