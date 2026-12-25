@@ -4,6 +4,38 @@
 
 ---
 
+## v3.32.0 — 2026-12-25
+
+> 按调研的 **B 方案**落地：本地服务直接读写坚果云同步目录里同一份 `cardwallet-backup.enc`（与 App 完全同格式的 `ENC2`），Web 端从「只读查看器」升级为**可写**（一期核心：增 / 改 / 删 / 钉住 / 抄全部 / 导出）。单一真源，不做双库。
+
+### 1. 服务端（`web/local-server/server.js`）
+
+- `PUT /store`：要 `X-CW-Token`；只收 `ENC2:` 文本（≤64MB）；`If-Match` 与当前 etag 不符返回 **409**（防覆盖 App 刚写的内容）；写入走「临时文件 + `renameSync`」原子替换；返回新 etag。方法白名单放开 `PUT`。
+- 静态白名单加 `/now-rules.js`（与 App 同一份识别规则，`05-开发者工具/sync-web.sh` 先复制再同步）。
+
+### 2. 前端（`web/viewer.js` + `index.html` + `styles.css`）
+
+- **写回**：`encryptENC2`（PBKDF2 210000 + 盐 16 + IV 12 + AES-GCM，与 App `encryptBackupWithPassphrase` 同格式）→ `saveStore`（`PUT /store` + `If-Match`）→ `commit`（复制 cards、写盘成功才替换内存并重绘）。**只有「本地服务」入口可写**；目录授权 / 手动文件 / 坚果云代理仍只读。409 时自动拉最新并提示重试。
+- **写一条 / 改这条**：底部弹层表单，13 类字段（`FIELD_DEFS` 与 `app.js` 同一份）；新建可粘贴文本 → `CWNow.extractClipboard` 识别并预填（复用 App 规则）；类型下拉可切换（保留同名字段）；保存即写回。
+- **单条操作**：卡片右下「改」+「抄下」；长按 500ms / 右键弹菜单（抄下 / 抄全部 / 钉住·取消 / 改这条 / 删掉）。排序改为钉住优先 + 最近更新在前。
+- **导出**：工具栏「导出」用内存口令重新加密，下载 `cardwallet-backup.enc`。
+- **自动刷新**：编辑弹层打开时不重载；其余同前（轮询 `/meta`，etag 变了才拉）。
+- **锁**：打开必须输备份口令（内存保存、不落盘），口令即锁；不做额外 PIN。
+
+### 3. 本版未做（二期）
+
+扫一扫 OCR、照片上传、批量理帖、PIN 锁 / WebAuthn、PWA 离线安装；见 `docs/research/web端完整版可行性调研-2026-12-25.md` §5。
+
+### 验证与发布
+
+- `tests/run_all.py` **225 断言**（新增 v3.32 一条）/ `tests/now-rules.test.cjs` 259 / 六项样式门禁全过。
+- 自检：`web/local-server/selftest.js` **11/11**（新增 PUT /store 200 + 新 etag、写入后内容、旧 If-Match 409、非 ENC2 400、无 token 401、静态 now-rules 200）；`web/viewer.selftest.js` **6/6**（新增 encryptENC2 往返、cardAllText 全字段）。
+- APK：131 / 3.32.0 / sw v3.61.0；11,775,305 字节，MD5 `ac7e19d14213bf20a4338d6808b920f1`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **未测**：真实浏览器里点测写一条 / 改 / 删 / 长按菜单 / 409 冲突（B-09）。
+
+
+---
+
 ## v3.31.0 — 2026-12-25
 
 > 修 Web 端「连接后控制台报 `/backup` 404、`/favicon.ico` 401」：根因是本地服务默认去找老版坚果云目录 `C://Users//<你>//Nutstore//我的坚果云//CardWallet`，而这台机器的坚果云是新版同步盘（`~\Nutstore\.nutstore_*\CardWallet.lnk` → `D://files//NutCloud//CardWallet`），文件根本不在默认路径。
