@@ -4,6 +4,32 @@
 
 ---
 
+## v3.29.0 — 2026-12-25
+
+> 玻璃样式真机仍是「一块均匀深灰板」：根因不是配色，是**底图从未画上去**。Glance 1.2 的 `background(ImageProvider)` 只处理资源 id，`BitmapImageProvider` 被静默忽略；组件退到 `CwPalette` 玻璃分支的兜底色（62% 墨遮罩）。
+
+### 1. 根因（反编译核实）
+
+- `ApplyModifiersKt.applyBackgroundModifier$applyBackgroundImageModifier` 只有一条分支：`if (imageProvider is AndroidResourceImageProvider) setViewBackgroundResource(...)`，其余类型直接 return —— 传 `BitmapImageProvider` 等于没设背景。
+- 真正支持 bitmap 的是 `Image` 组件：`ImageTranslatorKt` 里有 `setImageViewBitmap`。
+- 所以 v3.25 的 `background(glass, ContentScale.FillBounds)` 一直是空操作，屏幕上是 `CwPalette` 的兜底 `cw_g_scrim @ 62%` —— 与真机截图完全一致（均匀深灰、隐约透壁纸、无高光无圆角渐变）。
+
+### 2. 修复
+
+- `CwWidgetViews.kt`：`CwCard / CwBarCard` 的 glass 分支改为 `Box { Image(provider = glass, contentScale = FillBounds, fillMaxSize) ; Column/Row(内容) }` —— 底图在下、文字在上；去掉 `background(glass)`。
+- `CwWidgetViews.kt`：4×2 的底图尺寸加兜底（`LocalSize` 未就绪时 322×170，与 2×2 / 4×1 一致）。
+- `GlassBackdrop.kt`：`bitmap()` 尺寸校验补 `isFinite()`，避免 NaN 被 `coerceIn` 算成 96px 的怪图。
+- 底图算法本身（v3.27 的提白 22% + 4 团柔光 + 10% 白纱 + 目标亮度 0.24 + 高光 30%）不动；这一版只修「画不上去」。
+
+### 验证与发布
+
+- `tests/run_all.py` **222 断言**（v3.25 断言改为校验 `Image(provider = glass)` 且不再出现 `background(glass`；新增 v3.29 一条）；`tests/now-rules.test.cjs` 259；六项样式门禁全过。
+- APK：128 / 3.29.0 / sw v3.58.0；11,775,313 字节，MD5 `9f5345b57b08c1b1caa2660c5e87d932`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **待真机**：玻璃是否呈现磨砂透色 + 顶部高光（B-23）。若仍偏灰，下一轮再调底图配色（那才是配色问题）。
+
+
+---
+
 ## v3.28.0 — 2026-12-25
 
 > Web 端（PC 只读查看器）按已确认的 v3.27 设计稿实现：四入口（本地伴生服务自动 / 目录授权自动 / 手动选文件 / 坚果云代理）+ 自动刷新 + 两代 ENC2 兼容。只改 `web/`，App 数据格式与 PWA 未动。
