@@ -4,6 +4,39 @@
 
 ---
 
+## v3.30.0 — 2026-12-25
+
+> 三件事：① 修 Web 查看器「分类有数量、卡片网格空白」；② Web 端一键启停脚本（起停本地服务 + 自动填 token）；③ Web 端每次更新后同步一份到 `D://Environment//cardwallet-web`。
+
+### 1. 修复：有数量、看不到卡片
+
+- **根因**：`web/viewer.js` 的 `render()` 里把卡片对象又当成了 `{card: ...}` 容器，写 `v.card.photo` —— `v` 本身就是卡片，`v.card` 为 `undefined`，`v.card.photo` 抛 `TypeError`，`#grid.innerHTML = ...` 中断。chips 在它之前渲染，所以数量正常、网格空白、空态也没出现（`hidden` 还没被改）。
+- **修复**：`render()` 里统一改用 `card` 本体（`card.photo / card.copyCount / card.pinned / st.cards.indexOf(card)`）；grid 渲染包 `try/catch`，出错时把「渲染出错：xxx」显示在空态位，不再静默空白。
+
+### 2. 一键启停 + 自动填 token
+
+- `web/local-server/server.js`：
+  - **静态托管**：`GET /`、`/index.html`、`/styles.css`、`/viewer.js` 直接从 `web/` 读（白名单，无需 token），浏览器打开 `http://127.0.0.1:8787/` 就是查看器，不再要求 `file://`；`/meta` `/backup` 仍需 `X-CW-Token`。
+  - **token 持久化**：优先级 `--token` > `CW_TOKEN` > `local-server/.token` > 首次随机生成并写入（32 位 hex，重启不变）；启动日志打印带 token 的完整地址；`EADDRINUSE` 给出中文提示。
+- `web/start-web.bat`（纯 ASCII 输出，避免 cmd 按 GBK 解析 UTF-8 出错）：检测 8787 是否已在监听（复用，不重复启动）→ 用 `Start-Process -WindowStyle Hidden` 后台起服务（日志写 `local-server/server.log`）→ 轮询端口就绪 → 读 `.token` → 打开 `http://127.0.0.1:8787/?token=<token>`；`-nobrowser` 只起服务不弹窗；`CW_PORT` 可改端口。
+- `web/stop-web.bat`：按端口 `netstat -ano` 找 PID 并 `taskkill`；`-q` 不等待按键。
+- `web/viewer.js`：`prefillFromUrl()` —— 从 `?token=` 自动填 `#svcToken`（并存 `sessionStorage`，刷新后仍在），同源托管时 `#svcUrl` 默认当前源，填完 `history.replaceState` 把 token 从地址栏抹掉；焦点落到口令框。**备份口令仍必须手输**（不落盘）。
+- `web/README.md`：启停、手动启动、四入口、安全边界、自检说明。
+
+### 3. 同步到 `D://Environment//cardwallet-web`
+
+- 新增 `05-开发者工具/sync-web.sh`：把 `web/` 整目录覆盖复制到 `D:/Environment/cardwallet-web`（不删除目标目录，保留目标已有的 `local-server/.token` 与日志）；本版已执行，副本含 `index.html / styles.css / viewer.js / start-web.bat / stop-web.bat / README.md / local-server/`。
+- 实测：`start-web.bat -nobrowser` 启动 → `GET /` 200、`GET /meta`（带 token）200、`.token` 持久化 → `stop-web.bat -q` 正常停止。
+
+### 验证与发布
+
+- `tests/run_all.py` **223 断言**（新增 v3.30 一条）/ `tests/now-rules.test.cjs` 259 / 六项样式门禁全过；`node web/local-server/selftest.js` 5/5。
+- APK：129 / 3.30.0 / sw v3.59.0；11,775,301 字节，MD5 `94444f3bf253d5bb19398fa75e78182a`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **待真机 / 真实浏览器**：`start-web.bat` 双击后浏览器自动打开且 token 已填（B-09）。
+
+
+---
+
 ## v3.29.0 — 2026-12-25
 
 > 玻璃样式真机仍是「一块均匀深灰板」：根因不是配色，是**底图从未画上去**。Glance 1.2 的 `background(ImageProvider)` 只处理资源 id，`BitmapImageProvider` 被静默忽略；组件退到 `CwPalette` 玻璃分支的兜底色（62% 墨遮罩）。
