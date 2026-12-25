@@ -4,6 +4,46 @@
 
 ---
 
+## v3.34.0 — 2026-12-25
+
+> 对 Web 端做一轮真实浏览器 UI 自动化测试（Edge headless + CDP，120 项检查全过），修复测出的 20 个问题（含 1 个数据丢失级）。
+
+### 1. 数据完整性与连接可靠性（`web/viewer.js`）
+
+- **写回 / 导出保留备份其余顶层字段**：旧版 `saveStore` / `exportBackup` 只写 `{version, exportedAt, app, cards}`，一次编辑就把 App 的 `settings`（外观 / 组件样式等）、`customKinds`、`kindConfig` 整块抹掉；改为 `openText` 记录 `st.extra`、`buildPayload()` 原样带出。
+- **连接失败在连接页可见**：旧版首连失败只写主视图状态栏（此时隐藏），token 错 / 口令错 / 服务未启动都没有任何提示，且每 2.5s 反复跑 PBKDF2。现首连失败 `setErr(入口：原因)`、停止重试并恢复按钮，连接中按钮显示「连接中…」禁用。
+- **继续自动刷新复用同一 tick**：旧版暂停后的「继续」另写一份轮询（拉到新数据不 `render()`、不处理 waiting、状态栏丢入口名）；改为共享 `st.tick`，恢复后正常重绘并保留「本地服务 · 监听中」。
+- **改类型清理旧字段**：编辑时把类型从借记卡改为便签，旧 `number / bankName / ...` 仍留在卡片里（搜索命中、导出带着）；切换类型时删掉新类型之外的字段。
+
+### 2. 交互与可达性
+
+- 粘贴识别只就地刷新预览 / 类型下拉 / 字段区（`updateDraftUI`），不再重建 `#edPaste` textarea；补 `compositionstart / compositionend`，中文输入法组合期间不触发识别。
+- 粘贴框改成未识别文本时，若字段仍是上次自动识别的快照（`st.autoFilled`）则清空残留字段；手改过则保留。
+- 列表行 `tabindex=0` 但无键盘处理 → `Enter / 空格` 打开详情；`Esc` 关闭长按菜单与图片灯箱。
+- 「退出并清除」同时清空 `#svcPass / #svcToken / #dirPass / #filePass / #clPass / #clPwd` 与文件选择。
+- 密码：详情页密码默认 `••••••` + 「显示 / 隐藏」；编辑表单密码框 `type=password` + 「显示 / 隐藏」。
+- 自定义类型（App `settings.customKinds`）：侧栏 / 徽标 / 下拉显示类型名（不再显示 `custom_1`），详情按自定义字段 + `xfields` 展示（`kindName / fieldDefs`）；账号卡标签改取 `brand`（旧代码用不存在的 `card.platform`，永远显示「账号」）。
+
+### 3. 样式与布局（`web/styles.css`）
+
+- 三栏工作台 `body` 在打开时定成视口高（`:has(#mainView)`）并将 `.work` 行约束为 `minmax(0, 1fr)`：整页不再出现外层纵向滚动条，滚动只发生在各栏内部。
+- `.fld select` 套用输入框同款圆角描边高度（此前 `#edKind` 是浏览器默认控件）；补 `.pwrow / .pw-eye`、`button:disabled`。
+- 顶栏响应式：`≤640px` 隐藏副标题、按钮不换行；`≤1080px` 工具栏可折行、搜索框可收缩，390px 无横向溢出。
+- 文案：标题 / 副标题 / 引导语由「只读查看器」改为 Web 端可写说明；`web/README.md` 同步。
+
+### 4. 服务端（`web/local-server/server.js`）
+
+- CORS `Access-Control-Allow-Methods` 补 `PUT`；`fs.watch` 改为 `armWatch()`，目录自动探测切换后重挂。
+
+### 5. 验证
+
+- **UI 自动化**：Edge headless + CDP 全流程 **120 / 120** 通过（`.scratch/e2e-full.cjs`，未入库）：首屏 / 四入口 tab / 连接失败反馈 / 连接 / 分类与搜索 / 详情与复制 / 钉住 / 编辑 / 新建 + 粘贴识别（卡号、地址、开票、身份证、未识别）/ 长按与右键菜单 / 删除确认 / 导出 / 主题持久化 / 自动刷新 / 409 冲突重试 / 暂停继续 / 等待文件 / 退出清除 / 手动文件只读 / 1000px 与 390px 布局 / 键盘 Enter；控制台零报错（预期 401 / 409 除外）。
+- `tests/run_all.py` **227 断言** / `now-rules` 259 / 六项样式门禁；`local-server/selftest.js` 12/12；`viewer.selftest.js` 8/8。
+- APK：133 / 3.34.0 / sw v3.63.0；11,775,292 字节，MD5 `f19c38f02e6e083219d23af5c55c2874`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **未做**：Web 二期（扫一扫 OCR、照片上传、批量理帖、PIN / WebAuthn、PWA 离线）；目录授权入口真实系统选择器未自动化（只验证按钮与降级）；坚果云代理真实网络未测。
+
+---
+
 ## v3.33.0 — 2026-12-25
 
 > 按选定的 **甲方案（三栏工作台）+ A（内嵌识别条）** 重做 PC 端布局与编辑交互：侧栏分类 + 卡片列表 + 右栏详情/就地编辑，去掉居中编辑弹层；新建表单顶部粘贴即识别。
