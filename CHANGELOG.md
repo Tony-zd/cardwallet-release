@@ -4,6 +4,36 @@
 
 ---
 
+## v3.31.0 — 2026-12-25
+
+> 修 Web 端「连接后控制台报 `/backup` 404、`/favicon.ico` 401」：根因是本地服务默认去找老版坚果云目录 `C://Users//<你>//Nutstore//我的坚果云//CardWallet`，而这台机器的坚果云是新版同步盘（`~\Nutstore\.nutstore_*\CardWallet.lnk` → `D://files//NutCloud//CardWallet`），文件根本不在默认路径。
+
+### 1. 目录自动探测（`web/local-server/server.js`）
+
+- **lnk 解析**：`lnkTargets()` 读 `~/Nutstore/.nutstore_*/*.lnk`（UTF-16LE + ASCII 两种编码都试）拿到真实同步目录；`candidateDirs()` 汇总「老版默认路径 + lnk 目标 + 目标下的 `CardWallet` 子目录」并去重。
+- **选最新**：`autoDetect()` 在候选目录里找 `<dir>/<file>`，取 `mtime` 最新的那个切过去；当前目录找不到文件时自动重扫（5 秒节流），所以服务先起、坚果云后同步也能自己找到；`--dir` / `CW_DIR` 显式指定时不探测。
+- 实测本机：`/meta` 返回 `{"found":true,"dir":"D:////files////NutCloud////CardWallet","file":"cardwallet-backup.enc","size":1879661,...}`，`/backup` 200。
+- 启动日志把「目录 + 自动探测/--dir 指定 + 是否已找到」写清楚，日志在 `local-server/server.log`。
+
+### 2. 页面不再刷 404 红字
+
+- `/meta` 增 `found / dir / file`；找不到时返回 `found:false` 与当前在找的路径。
+- `web/viewer.js` `svcFetcher`：`meta.found === false` 直接返回 `{waiting:true, path}`，`tick` 里状态条显示「等待备份文件出现：<dir>\<file>」，**不再每 2.5 秒去拉 `/backup` 报 404**。
+- `/favicon.ico` 返回 204（以前掉进 token 校验返回 401，控制台一条红字）。
+
+### 3. 调研文档（未改代码）
+
+- 新增 `docs/research/web端完整版可行性调研-2026-12-25.md`：Web 端做成与 App 功能对等的「完整随身帖」的可行性、三方案对比（完整 PWA / 本地服务后端 / 渐进增强）、逐项能力矩阵（CRUD、加密存储、应用锁、OCR 扫一扫、照片、规则复用、坚果云、离线）、工作量与风险、分期建议与待确认项。
+
+### 验证与发布
+
+- `tests/run_all.py` **224 断言**（新增 v3.31 一条）/ `tests/now-rules.test.cjs` 259 / 六项样式门禁全过；`node web/local-server/selftest.js` 5/5（meta 断言加 `found === true`）。
+- APK：130 / 3.31.0 / sw v3.60.0；11,775,296 字节，MD5 `cd3d2c58a08915dfff40f6f9dc08c3c8`，签名 `00a57aa0…79e508e`（`assets/public` 与源码 MD5 一致）。
+- **待你确认**：刷新页面后输入备份口令，应能正常载入 26 张卡片（B-09）。
+
+
+---
+
 ## v3.30.0 — 2026-12-25
 
 > 三件事：① 修 Web 查看器「分类有数量、卡片网格空白」；② Web 端一键启停脚本（起停本地服务 + 自动填 token）；③ Web 端每次更新后同步一份到 `D://Environment//cardwallet-web`。
