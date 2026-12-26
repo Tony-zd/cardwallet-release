@@ -6,16 +6,16 @@
 ## 下载
 
 - **随身帖 CardWallet 最新版**：[v5.0.1](apk/cardwallet-latest.apk)
-- **ReadKeep 最新版**：[v1.0.15](apk/readkeep-latest.apk)
+- **ReadKeep 最新版**：[v1.0.16](apk/readkeep-latest.apk)
 - **历史版本**：见 [apk/](apk/) 目录
 - **统一下载页**：[download.html](download.html) / [index.html](index.html)
 
 ### ReadKeep
 
-- 离线长文书柜 Android 客户端，正式签名 v1.0.15（versionCode 16，包名 `com.readkeep.app`）
-- 主下载：<https://gitee.com/zhongda-st/readkeep/releases/download/v1.0.15/readkeep-v1.0.15.apk>
+- 离线长文书柜 Android 客户端，正式签名 v1.0.16（versionCode 17，包名 `com.readkeep.app`）
+- 主下载：<https://gitee.com/zhongda-st/readkeep/releases/download/v1.0.16/readkeep-v1.0.16.apk>
 - 备用直链：<https://tony-zd.github.io/cardwallet-release/apk/readkeep-latest.apk>
-- 校验 MD5：`a66e904aac69b6c20399220d41c4ab50`
+- 校验 MD5：`6ce0171f6e439759dd34f57114ab8f2b`
 - 源码：<https://gitee.com/zhongda-st/readkeep>（自研部分 MIT，上游 Karakeep AGPL-3.0）
 
 ## 文件结构
