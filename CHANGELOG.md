@@ -4,6 +4,48 @@
 
 ---
 
+## v5.1.0 — 2026-12-26
+
+> 四项：**新增卡片改成方案 B「表单即家 + 顶部快录条」**（手动 / 粘贴 / 拍照三入口，不再先选模式）、**防截屏开关关闭后仍不能截屏**、**OCR 百度主链路与本地降级双双失效**、**桌面小组件玻璃重做为半透明白玻璃**。versionCode 140 / sw v3.69.0。
+
+### 1. 新增卡片：方案 B「表单即家 + 顶部快录条」
+
+- 进「添加」**直接就是表单**，不再有「先选哪种方式」的模式选择。表单顶部只加一行 46px 的「快录条」：
+  - 剪贴板里有**像卡片内容的文字**（能判出类型或含 6 位以上数字）→ 顶成主推卡「识别刚复制的文字」+ 卡号/证号预览，右侧保留 46px 相机方钮；
+  - 剪贴板为空或不像卡片内容 → 退成两个等权按钮「粘贴识别 / 拍照识别」；
+  - 识别完 → 变绿色「已识别 N 项，已填入表单 · 撤销」，本次填入的字段淡绿底 + 右侧「识别」小标，仍可直接改。
+- **粘贴识别**：展开虚线粘贴框（写明「只在本机解析，不会上传」）或直接读剪贴板；纯文本走与 OCR 同一套字段解析（`fillFormFromOCR`），并新增 **`detectKindFromText` 按内容自动判类型**（银行卡 / 信用卡 / 身份证 / 驾驶证 / 护照…），撤销时连同类型一起还原。
+- **拍照识别**：相机方钮 / 「拍照识别」弹底部面板选「拍照 / 从相册选择」（复用现有 `openActionSheet` 与 `startOCR`，不新增相机能力）；识别结果同样进「已识别 N 项」条并给撤销机会。
+- 新建态表单里**去掉重复的前置「卡片原图」拍照位**（入口已收进快录条）；身份证反面拍照位保留；编辑态保持原样不动。
+- 新增 `detectBankName`（26 家常见发卡行）补上粘贴/通用识别文本缺的「发卡银行」字段。
+- 断言语义：`quickRowHTML / quickReadClipboard / recognizePastedText / quickUndo / quickHostHTML / quickFilledKeys`；样式 `.qr-*` / `.field-qk` / `.f-qk-tag`；新增 `--ok-on-soft` 令牌（深色主题覆盖）。
+
+### 2. 防截屏开关关闭后仍不能截屏（根因：窗口操作不在主线程）
+
+- 根因：`SecurityPlugin.setScreenSecurityCheck` 由 Capacitor 调度在**后台线程**（`CapacitorPlugins` HandlerThread），`Window.addFlags/clearFlags` 在后台线程抛 `CalledFromWrongThreadException` 又被 `catch` 吞掉。开启靠 `MainActivity.onCreate`（主线程）生效，**关闭永远不生效**。
+- 修复：`SecurityPlugin.applyScreenSecurity` 统一切主线程（已在主线程则直接执行，否则 `activity.runOnUiThread`）；并记日志 `CW-Security`。
+
+### 3. OCR：百度主链路 + 本地降级都失效（三个独立根因）
+
+- **百度（中转）413**：CloudBase HTTP 触发器请求体上限实测 **102400 字节**，而手机照片压到 1280px@0.85 仍有 300~800KB（base64 再 +33%）→ 必然 413 `EXCEED_MAX_PAYLOAD_SIZE`。新增 `imageToBase64UnderBudget(file, 96000)`：按 1280→480px、0.7→0.26 逐档重压直到装得下（实测 23KB 的卡片图 accurate_basic/bankcard 均可正常出结果）。中转 413 / 400 给出明确文案（不再静默变「百度失败」）。
+- **本地降级两个引擎都从 `cdn.jsdelivr.net` 动态加载**，该 CDN 不可达时 PaddleOCR 与 Tesseract 同时失败（实测 `cdn.jsdelivr.net` 直连失败、unpkg 正常）→ 现在**把 Tesseract.js 随包内置**：`vendor/tesseract/{tesseract.min.js, worker.min.js, tesseract-core-simd-lstm.wasm.js, lang/chi_sim.traineddata}`（约 6.5MB；语料用未压缩 `.traineddata` + `gzip:false`——Android 打包会吃掉 `.gz` 后缀导致 404），`vendor/tesseract/` 加载本地引擎、worker 复用、离线可用；删掉 PaddleOCR 的 CDN 动态 import。
+- **结构化接口假成功**：中转 400（如驾驶证 `driver_license` 不在白名单 → `path_not_allowed`）时 `baiduDriverLicenseOCR` 读不到 `error_code` 就当成功返回空对象 → 「提示识别完成但什么都没填」。新增 `hasAnyStructuredValue` 校验 + 百度结构化失败**先换百度通用文字识别再试一次**（`isBaiduFatal` 排除限额/未部署/图片过大），仍失败才降级本地；云函数白名单补 `driver_license`（**需重新部署 `cw-ocr-proxy` 才生效**）。
+- 本地 Tesseract 中文输出会夹空格（「持 卡 人」），`localOCR` 收拢汉字间空白后再走原有正则。
+
+### 4. 桌面小组件「玻璃」重做为半透明白玻璃
+
+- 旧实现是**不透明**的：白化底色 + 壁纸柔光后，再按平均亮度压最多 80% 墨色遮罩把亮度压到 0.24 → 桌面上永远是一块深灰板，透不出壁纸。  
+- 现在：`GlassBackdrop` 产出**带 alpha 的位图**（白底 alpha 0.46~0.80 随不透明度档位）+ 壁纸三色柔光（先与白混合再低 alpha）+ 顶部弧光 + 底部极淡冷影 + 1dp 内描边高光 + 圆角遮罩；文字几何改**深色墨**（`CwPalette` glass 档：ink `#14171C`、accent `#2563EB`、圆角 24dp），亮/暗壁纸下深墨对比度均可读；底图生成失败时兜底底色也改为半透明白（不再退回深色板）。
+
+### 验证
+
+- `tests/run_all.py` **97 / 97**（新增 v5.1 六条）、`now-rules` 192；六项样式门禁 + 样式新鲜度；Web 自检 18 + 10。
+- 手机端 UI 自动化（Edge headless + CDP，390×844，Capacitor mock）：**146 / 146**，含新增快录条 8 条（剪贴板主推 / 粘贴识别 / 自动判类型 / 撤销还原类型 / 空态 / 粘贴框）。
+- OCR 实测：中转小图 `general_basic` 正常返回 4 行文本（含「6214830012345678」）；内置 Tesseract 在本地 http 服务下识别测试卡图输出「招商银行 储蓄卡 / 6214 8300 1234 5678 / 持卡人 ZHANG MING / 有效期 09/29」。
+- 未在真机验证：真机桌面玻璃观感与对比度、Tesseract 在真机 WebView（Android System WebView）下的 WASM 首次加载耗时、剪贴板前台读取在各厂商 ROM 的表现。
+
+---
+
 ## v5.0.1 — 2026-12-26
 
 > 三项修复：**应用名回到「信息卡包」**（版本已回退，不再叫随身帖）、**设置页配置项下拉不再透明/不遮挡**、**本地加密失败提示与数据保护**。versionCode 139 / sw v3.68.1。
