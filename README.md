@@ -5,7 +5,7 @@
 
 ## 下载
 
-- **随身帖 CardWallet 最新版**：[v3.36.0](apk/cardwallet-latest.apk)
+- **随身帖 CardWallet 最新版**：[v3.37.0](apk/cardwallet-latest.apk)
 - **ReadKeep 最新版**：[v1.0.14](apk/readkeep-latest.apk)
 - **历史版本**：见 [apk/](apk/) 目录
 - **统一下载页**：[download.html](download.html) / [index.html](index.html)
@@ -50,7 +50,7 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 | 项 | 值 |
 |---|---|
 | 源地址 | `https://github.com/Tony-zd/cardwallet-release` |
-| 版本检测 | Release tag（如 `v3.36.0`），非 draft / 非 prerelease |
+| 版本检测 | Release tag（如 `v3.37.0`），非 draft / 非 prerelease |
 | APK 附件 | 每个 Release 附一个 `cardwallet-vX.Y.Z.apk` |
 | 包名 | `com.cardwallet.app` |
 
@@ -66,10 +66,10 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 
 | 通道 | URL | 备注 |
 |---|---|---|
-| Gitee Release 附件（主） | https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.36.0/cardwallet-latest.apk | 国内主通道；gitee.com 域名（重定向至 foruda.gitee.com 附件），不触发域名信誉拦截；**微信 WebView 内会跳微信 OAuth 登录墙**，需在浏览器打开 |
-| Gitee Release 下载页 | https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.36.0 | 版本说明 + 手动选择全部附件（普通浏览器匿名可看） |
+| Gitee Release 附件（主） | https://gitee.com/zhongda-st/cardwallet-release/releases/download/v3.37.0/cardwallet-latest.apk | 国内主通道；gitee.com 域名（重定向至 foruda.gitee.com 附件），不触发域名信誉拦截；**微信 WebView 内会跳微信 OAuth 登录墙**，需在浏览器打开 |
+| Gitee Release 下载页 | https://gitee.com/zhongda-st/cardwallet-release/releases/tag/v3.37.0 | 版本说明 + 手动选择全部附件（普通浏览器匿名可看） |
 | GitHub Pages 备用 | https://tony-zd.github.io/cardwallet-release/apk/cardwallet-latest.apk | 备用 CDN（无登录，国内时快时慢） |
-| GitHub Release（Obtainium 源） | https://github.com/Tony-zd/cardwallet-release/releases/tag/v3.36.0 | 自动更新源，附 `cardwallet-v3.36.0.apk` |
+| GitHub Release（Obtainium 源） | https://github.com/Tony-zd/cardwallet-release/releases/tag/v3.37.0 | 自动更新源，附 `cardwallet-v3.37.0.apk` |
 | GitHub Pages | https://tony-zd.github.io/cardwallet-release/ | 备用入口，页面内含全部下载通道 |
 | GitHub Raw | https://raw.githubusercontent.com/Tony-zd/cardwallet-release/main/apk/cardwallet-latest.apk | 海外直链，国内访问慢 |
 | Gitee Raw | https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md | CHANGELOG 直链，App 检查更新源 |
@@ -77,7 +77,7 @@ https://gitee.com/zhongda-st/cardwallet-release/raw/main/CHANGELOG.md
 > **Gitee 行为备注（2026-10 实测）**：
 > - `gitee.com` 域名的 raw/attach 路径对**微信 WebView（UA 含 MicroMessenger）强制跳转微信 OAuth**——微信内扫码会撞登录墙
 > - `raw.giteeusercontent.com` 独立域名（路径需带 `/raw/`）虽可直下，但 2026-12 发现被部分安全软件/浏览器信誉库标记为风险域名，点击 APK 直链会出现安全拦截 → **不再用作主下载链**（App 内 `DOWNLOAD_URL_APK` 已于 v2.7.1 切换为 Gitee Release 附件）
-> - Gitee 官方规则：公开仓 raw 文件 **>10MB 需认证**，APK 须保持 <10MB（v3.36.0 为 11.25MB，**已超 10MB**：raw 直链需认证，主链必须走 Release 附件 / Pages）
+> - Gitee 官方规则：公开仓 raw 文件 **>10MB 需认证**，APK 须保持 <10MB（v3.37.0 为 11.81MB，**已超 10MB**：raw 直链需认证，主链必须走 Release 附件 / Pages）
 > - jsDelivr（cdn.jsdelivr.net）无登录但国内时快时慢，仅作兜底
 > - Gitee Pages（gitee.io 域名）完全无验证，但需实名认证 + 网页端手动开启 + 每次推送后手动点「更新」
 
