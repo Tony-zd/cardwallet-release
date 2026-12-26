@@ -4,6 +4,58 @@
 
 ---
 
+## v3.36.0 — 2026-12-26
+
+> 按 2026-12-26 拍板与方案 A 优化版 v2 设计稿实施第 1 批：更换 release keystore、恢复到期提醒、PDF 导出/打印、图片水印存相册、清空本机数据；重做信息页（档案主卡）与设置页（5 组 + 备份合一弹层）。断言 241 / 259。
+>
+> ⚠️ **换签名**：旧版（≤ v3.35.0）无法覆盖安装。请先在旧版「设置 → 备份与恢复」导出备份 → 卸载旧版 → 安装新版 → 导入备份。
+
+### 0. 重要：release keystore 已更换
+
+- 新 keystore（RSA 2048 / 10000 天 / alias `cardwallet`）本地生成、不入库；新证书 SHA-256 `25191dcecd1427068520179af5ca201486f747fbc9f5d8c2a7962ab9798ab313`（下载页已更新）。旧 keystore 失效。
+- 旧版与新包签名不同**不能覆盖安装**，需先导出备份再卸载重装；`keystore.properties` 与构建工作区 `android/cardwallet-release.keystore` 已同步。
+
+### 1. 恢复到期提醒（B-01）
+
+- 原生恢复：`LocalNotificationsPlugin / ReminderReceiver / BootReceiver` 三件套回归（自定义插件 12 个）；Manifest 恢复 `POST_NOTIFICATIONS / SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED` 与两个 receiver（CAMERA / READ_EXTERNAL_STORAGE 的 remove 保留）；MainActivity 恢复注册与 `handleNotificationIntent`。
+- **原生桥**：项目未装 Capacitor Preferences 插件，JS 此前写不了 `CapacitorStorage`（后台闹钟读不到队列）；`LocalNotificationsPlugin` 新增 `setReminderPending / getReminderSent / consumeNotifTarget` 读写 `CapacitorStorage`。
+- JS：`expiryFieldOf / getExpiryDate / getDaysToExpiry / getExpiringCards / dueBadgeHTML / reminderNodes / checkReminders / setNotificationEnabled`；固定提前 30 天、每日 09:00（设置页不再暴露这两个参数）；节奏沿用旧策略（提前 30 天起每 7 天、到期当天、过期第 3 天）；锁屏 PRIVATE 不显示卡名；通知点击直达卡片（冷启动 `consumeNotifTarget` / 热启动 `__cwOnNotificationClick`）；`save()` 与回前台调度提醒。
+- **修复**：MM/YY 有效期按「当月最后一天」到期（旧代码取月初，会把当月卡误判成已过期）。
+- 设置「提醒」组：仅到期提醒开关（首次开启申请通知权限；关闭时 `cancelDaily` 并清队列）。
+
+### 2. 信息页重设计（方案 A v2）
+
+- 阅读页改为「档案主卡 + 字段卡 + 照片卡」：主卡眉批「招商银行 · 借记卡」+ 到期徽标；主值等宽大字轻点抄下；底部双栏「持卡人 / 有效期」；**主卡已展示的字段不在字段卡重复**。
+- 字段卡行式（`.rv-row`）：CVV 与密码默认打码（`•••`）+ 小眼睛查看（v3.20 的 CVV 明文改为打码）。
+- 照片卡：卡片有 `photo / photoBack` 数据时才出现，点开大图（照片上传属第 2 批 B-12）。
+- 底部固定单行操作条 `#rvBar`：抄下（主色）/ 抄全部（描边）/ ··· 更多（导出 PDF · 打印 / 图片水印 / 删掉这一条）；编辑态隐藏。
+- 首页顺手卡与全帖条目加到期徽标（`.due-badge`，≤30 天或已过期才显示）；全帖筛选条新增「即将到期」chip（`__due`）。
+
+### 3. 设置页精简 + 备份合一 + 清空数据（B-20）
+
+- 设置 5 组：安全（应用锁 / 防截屏）/ 外观与组件（App 主题、字体大小、桌面卡片样式）/ 提醒（到期提醒开关）/ 数据（备份与恢复、清空本机数据）/ 关于（版本 · 检查更新 · 法律与隐私）。
+- 收纳为固定默认（UI 不再暴露、底层字段保留）：离开后自动上锁（固定立即）、墨条明暗（跟随系统）、组件透明度（100%）、提醒提前天数（30 天）与时间（09:00）、PDF 水印（导出时临时输入）。
+- 桌面卡片样式改为 2×2 带预览选择弹层（`openStyleSheet`，选完即生效并刷新小组件）。
+- **备份合并**：本地导出与坚果云不再分两个入口 → 一个「备份与恢复」弹层（`openBackupSheet`）：上半「坚果云 · 云端」（备份到云端 / 从云端恢复 / 账号与应用密码设置二级页）；下半「本机文件 · 离线」（加密导出 / 普通导出 / 从备份文件恢复）。
+- **清空本机数据**：`openClearSheet` 二次确认（数量 + 无法恢复 + 先去备份）→ `clearAllLocalData()` 清卡片 / 设置 / 应用锁 / 锁失败记录 / 通知队列与目标并重渲染。
+- 隐私政策同步：恢复通知 / 精确闹钟 / 开机广播三项权限说明；应用锁文案改「离开应用回到前台时立即要求重新验证」；日期 2026-12-26（`06-在线法律文档` 与 `legal/` 同步）。
+
+### 4. PDF 导出（B-02）+ 图片水印（B-03）
+
+- PDF：`buildCardCanvas`（A4 200dpi 1654×2339：页眉 + 日期、类型、主值自适应字号、字段行、斜向平铺水印、页脚）→ `jpegBytesToPdf`（手写最小单页 PDF 1.4：JPEG `DCTDecode` 作 XObject 铺满 A4，零依赖不引 jsPDF）→ `Downloads.saveToDownloads`（application/pdf）；「分享 / 打印」走 `Share.shareFile`；浏览器回退 `<a download>`。
+- 导出弹层 `openPdfDialog`：A4 DOM 预览 + 水印临时输入实时预览（默认「仅供本人使用」，不落设置）。
+- 图片水印：`openWatermarkDialog` → 选图（`#wmInput`）→ `drawWatermarkOnImage`（最长边 2000 + 斜向平铺半透明白字 + 描边）→ 实时预览 → `Gallery.saveToGallery`（image/png）；仅本机处理。
+
+### 5. 样式与验证
+
+- `tokens.css` 新增浅/深两套变量（`--hero-bg / --hero-line / --due-* / --ws-* / --pdf-*`）；`components.css` 新增阅读页 `.rv-*`、操作条 `.rv-bar / .rv-main / .rv-sub / .rv-more`、`.due-badge`、设置行 `.set-row-btn / .set-val / .set-go / .style-dots`、样式预览 `.style-grid / .style-opt / .style-prev`、备份 `.bk-group / .bk-sub`、`.ghost-btn`、`.pdf-prev*`、`.wm-stage`、`.photo-big`；内联 style 0、裸色值 0，样式门禁全过。
+- 回归断言 **241**（+7 条 v3.36 断言；旧权限裁剪 / 设置五组 / segStyle / segOpacity / 双格页脚 / CVV 明文等断言按新行为更新）；`now-rules` 259；`local-server/selftest.js` 18/18；`viewer.selftest.js` 8/8。
+- 浏览器冒烟（`.scratch/pwa-v336-smoke.cjs`，**35/35**，零异常）：首页到期徽标、阅读页主卡/字段卡/操作条、CVV 打码显示、主值轻点复制、更多菜单、PDF 导出（校验 `%PDF-1.4` / `/DCTDecode` / `/MediaBox A4` / `%%EOF`）与分享、图片水印选图-预览-存相册、全帖即将到期筛选、设置五组与精简、样式预览弹层、到期提醒开关（权限 → 队列 → 每日 9 点 → 取消）、备份合一弹层与账号二级页、通知点击直达、清空数据全流程。
+- APK：**135 / 3.36.0 / sw v3.65.0**；11,802,411 字节，MD5 `3f76b12dfd2893ea346ba8dd2c685c58`，SHA-256 `0272efa5c822a363ad379f8f54d644d527fdfc186f825a5768995a51f2d66561`，签名证书 `25191dcecd1427068520179af5ca201486f747fbc9f5d8c2a7962ab9798ab313`（新）；权限：INTERNET / VIBRATE / WRITE_EXTERNAL_STORAGE(maxSdk 28) / POST_NOTIFICATIONS / SCHEDULE_EXACT_ALARM / RECEIVE_BOOT_COMPLETED + WorkManager 三项（WAKE_LOCK / ACCESS_NETWORK_STATE / FOREGROUND_SERVICE）。
+- **未做**：照片附件上传（B-12，第 2 批；阅读页已能显示旧数据里的 photo）、标签 / 自定义类型管理（第 2 批）、智能裁剪（B-04）、真机提醒与闹钟、坚果云实网；换签名需用户卸载重装。
+
+---
+
 ## v3.35.0 — 2026-12-25
 
 > 按《推广可行性与安全评估》**P0 八项**完成安全合规加固：密钥与 token 治理、法律文档对齐现状 + App 内入口、权限裁剪、Web 服务加固、6 位应用锁与自动锁、检查更新与自校验。断言 234 / 259。
